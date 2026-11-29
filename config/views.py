@@ -1,5 +1,5 @@
-from django.http import HttpResponse
+from django.shortcuts import render
 
 
 def inicio(request):
-    return HttpResponse("Bem-vindo ao Nexo!")
+    return render(request, "inicio.html")
