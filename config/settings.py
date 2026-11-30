@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'opportunities',
     'applications',
     'conversations',
+    'moderation',
 ]
 
 MIDDLEWARE = [

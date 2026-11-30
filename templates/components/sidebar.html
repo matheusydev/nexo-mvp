@@ -1,9 +1,10 @@
+{# Backend: remover preview_staff (usado só com mocks) e manter apenas user.is_staff. #}
 {% url 'inicio' as inicio %}
 {% url 'opportunities:list' as oportunidades %}
 {% url 'applications:activity' as atividade %}
 {% url 'conversations:list' as mensagens %}
 {% url 'accounts:profile' as perfil %}
-{% if user.is_staff %}
+{% if user.is_staff or preview_staff %}
     {% url 'moderation:index' as administracao %}
     {% if not administracao %}{% url 'admin:index' as administracao %}{% endif %}
 {% endif %}
@@ -39,7 +40,7 @@
                 <span class="site-menu-item" aria-disabled="true">{% include "components/icon.html" with name="perfil" %}Perfil</span>
             {% endif %}
         </li>
-        {% if user.is_staff %}
+        {% if user.is_staff or preview_staff %}
             <li>
                 {% if administracao %}
                     <a class="site-menu-item" href="{{ administracao }}"{% if current == 'moderation:index' or current == 'admin:index' %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="administracao" %}Administração</a>

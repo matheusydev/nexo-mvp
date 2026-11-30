@@ -62,7 +62,18 @@
                 if (abrir.dataset.oportunidade && form.elements.opportunity) {
                     form.elements.opportunity.value = abrir.dataset.oportunidade;
                 }
+                // data-campo-<nome>="valor" preenche o campo oculto <nome>.
+                Object.keys(abrir.dataset).forEach(function (chave) {
+                    if (chave.indexOf("campo") !== 0) return;
+                    var nome = chave.slice(5).toLowerCase();
+                    if (form.elements[nome]) form.elements[nome].value = abrir.dataset[chave];
+                });
             }
+            // data-campo-nome também preenche textos [data-preencher="nome"] no modal.
+            modal.querySelectorAll("[data-preencher]").forEach(function (alvo) {
+                var chave = "campo" + alvo.dataset.preencher.charAt(0).toUpperCase() + alvo.dataset.preencher.slice(1);
+                alvo.textContent = abrir.dataset[chave] || "";
+            });
             fecharTodos();
             modal.showModal();
             var foco = modal.querySelector("textarea, input:not([type=hidden])");
