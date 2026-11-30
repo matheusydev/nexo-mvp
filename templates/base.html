@@ -8,8 +8,15 @@
     <link rel="stylesheet" href="{% static 'css/nexo.css' %}">
 </head>
 <body>
-    <main>
-        {% block conteudo %}{% endblock %}
-    </main>
+    {% block layout %}
+        <a class="skip-link" href="#conteudo-principal">Ir para o conteúdo</a>
+        {% include "components/header.html" %}
+        <div class="site-layout">
+            {% include "components/sidebar.html" %}
+            <main class="site-content" id="conteudo-principal">
+                {% block conteudo %}{% endblock %}
+            </main>
+        </div>
+    {% endblock %}
 </body>
 </html>
