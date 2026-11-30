@@ -6,5 +6,7 @@ app_name = "opportunities"
 
 urlpatterns = [
     path("", views.feed, name="list"),
+    path("nova/", views.create, name="create"),
     path("<int:pk>/", views.detail, name="detail"),
+    path("<int:pk>/editar/", views.edit, name="edit"),
 ]
