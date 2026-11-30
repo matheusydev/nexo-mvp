@@ -1,0 +1,28 @@
+{% if opportunity %}
+    {% firstof opportunity.title opportunity.titulo as title %}
+    {% firstof opportunity.get_modality_display opportunity.modality opportunity.modalidade as modality %}
+    {% firstof opportunity.get_category_display opportunity.category opportunity.categoria as category %}
+    {% firstof opportunity.status opportunity.estado as status %}
+    {% firstof opportunity.get_status_display status as status_label %}
+    {% firstof href opportunity.get_absolute_url as destination %}
+    <article class="opportunity-card">
+        {% if title %}
+            <h2 class="opportunity-card-title">
+                {% if destination %}<a href="{{ destination }}">{{ title }}</a>{% else %}{{ title }}{% endif %}
+            </h2>
+        {% endif %}
+        {% if modality or category or status_label %}
+            <div class="opportunity-card-meta">
+                {% include "components/badge.html" with label=modality only %}
+                {% include "components/badge.html" with label=category only %}
+                {% if status == 'open' or status == 'aberta' %}
+                    {% include "components/badge.html" with label="Aberta" state="open" only %}
+                {% elif status == 'closed' or status == 'encerrada' %}
+                    {% include "components/badge.html" with label="Encerrada" state="closed" only %}
+                {% else %}
+                    {% include "components/badge.html" with label=status_label only %}
+                {% endif %}
+            </div>
+        {% endif %}
+    </article>
+{% endif %}

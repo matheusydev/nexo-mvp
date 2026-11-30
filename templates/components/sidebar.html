@@ -1,0 +1,53 @@
+{% url 'inicio' as inicio %}
+{% url 'opportunities:list' as oportunidades %}
+{% url 'applications:activity' as atividade %}
+{% url 'conversations:list' as mensagens %}
+{% url 'accounts:profile' as perfil %}
+{% if user.is_staff %}
+    {% url 'moderation:index' as administracao %}
+    {% if not administracao %}{% url 'admin:index' as administracao %}{% endif %}
+{% endif %}
+{% with current=request.resolver_match.view_name %}
+<nav class="site-sidebar" aria-label="Menu principal">
+    <ul class="site-menu">
+        <li><a class="site-menu-item" href="{{ inicio }}"{% if current == 'inicio' %} aria-current="page"{% endif %}>Início</a></li>
+        <li>
+            {% if oportunidades %}
+                <a class="site-menu-item" href="{{ oportunidades }}"{% if current == 'opportunities:list' %} aria-current="page"{% endif %}>Oportunidades</a>
+            {% else %}
+                <span class="site-menu-item" aria-disabled="true">Oportunidades</span>
+            {% endif %}
+        </li>
+        <li>
+            {% if atividade %}
+                <a class="site-menu-item" href="{{ atividade }}"{% if current == 'applications:activity' %} aria-current="page"{% endif %}>Minha atividade</a>
+            {% else %}
+                <span class="site-menu-item" aria-disabled="true">Minha atividade</span>
+            {% endif %}
+        </li>
+        <li>
+            {% if mensagens %}
+                <a class="site-menu-item" href="{{ mensagens }}"{% if current == 'conversations:list' %} aria-current="page"{% endif %}>Mensagens</a>
+            {% else %}
+                <span class="site-menu-item" aria-disabled="true">Mensagens</span>
+            {% endif %}
+        </li>
+        <li>
+            {% if perfil %}
+                <a class="site-menu-item" href="{{ perfil }}"{% if current == 'accounts:profile' %} aria-current="page"{% endif %}>Perfil</a>
+            {% else %}
+                <span class="site-menu-item" aria-disabled="true">Perfil</span>
+            {% endif %}
+        </li>
+        {% if user.is_staff %}
+            <li>
+                {% if administracao %}
+                    <a class="site-menu-item" href="{{ administracao }}"{% if current == 'moderation:index' or current == 'admin:index' %} aria-current="page"{% endif %}>Administração</a>
+                {% else %}
+                    <span class="site-menu-item" aria-disabled="true">Administração</span>
+                {% endif %}
+            </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endwith %}

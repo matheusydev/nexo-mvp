@@ -1,0 +1,8 @@
+<dialog class="modal" id="{{ modal_id }}" aria-labelledby="{{ modal_id }}-title">
+    <h2 id="{{ modal_id }}-title">{{ title }}</h2>
+    {% if message %}<p>{{ message }}</p>{% endif %}
+    <form method="dialog" class="modal-actions">
+        {% include "components/button.html" with label=cancel_label|default:"Cancelar" button_type="submit" button_value="cancel" only %}
+        {% include "components/button.html" with label=confirm_label|default:"Confirmar" variant="primary" button_type="submit" button_value="confirm" disabled=confirm_disabled loading=loading only %}
+    </form>
+</dialog>
