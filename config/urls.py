@@ -17,9 +17,10 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
-from .views import inicio
+from .views import inicio, login
 
 urlpatterns = [
     path("", inicio, name="inicio"),
+    path("login/", login, name="login"),
     path("admin/", admin.site.urls),
 ]
