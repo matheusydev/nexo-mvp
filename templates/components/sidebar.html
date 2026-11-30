@@ -27,7 +27,7 @@
         </li>
         <li>
             {% if mensagens %}
-                <a class="site-menu-item" href="{{ mensagens }}"{% if current == 'conversations:list' %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="mensagens" %}Mensagens</a>
+                <a class="site-menu-item" href="{{ mensagens }}"{% if 'conversations:' in current %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="mensagens" %}Mensagens</a>
             {% else %}
                 <span class="site-menu-item" aria-disabled="true">{% include "components/icon.html" with name="mensagens" %}Mensagens</span>
             {% endif %}
