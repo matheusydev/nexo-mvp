@@ -58,22 +58,12 @@
                     <strong>{{ o.titulo }}</strong>
                     <span>{{ o.autor }} • {{ o.categoria.nome }}</span>
                 </div>
-                <a class="button" href="{{ o.url }}">Ver oportunidade {% include "components/icon.html" with name="externo" %}</a>
+                <a class="button" href="{{ o.get_absolute_url }}">Ver oportunidade {% include "components/icon.html" with name="externo" %}</a>
             </div>
             {% endwith %}
 
             <ol class="messages" id="mensagens" aria-live="polite">
-                {% for m in conversa.mensagens %}
-                    {% ifchanged m.dia %}<li class="messages-day"><span>{{ m.dia }}</span></li>{% endifchanged %}
-                    <li class="message{% if m.minha %} message--mine{% endif %}">
-                        {% if not m.minha %}<span class="avatar avatar--sm" aria-hidden="true">{{ conversa.contato.iniciais }}</span>{% endif %}
-                        <div class="message-bubble">
-                            <span class="visually-hidden">{% if m.minha %}Você{% else %}{{ conversa.contato.nome }}{% endif %}:</span>
-                            <p>{{ m.texto|linebreaksbr }}</p>
-                            <time datetime="{{ m.enviada_em|date:'c' }}">{{ m.enviada_em|date:"H:i" }}</time>
-                        </div>
-                    </li>
-                {% endfor %}
+                {% include "conversations/_mensagens.html" with mensagens=conversa.mensagens contato=conversa.contato %}
             </ol>
 
             {% if conversa.ativa %}
@@ -99,6 +89,6 @@
 {% endblock %}
 
 {% block scripts %}
-{# Backend: preencher data-atualizar-url com o endpoint de novas mensagens para ativar a consulta periódica. #}
-<script src="{% static 'js/mensagens.js' %}" data-atualizar-url="" defer></script>
+{% if conversa %}{% url 'conversations:messages' conversa.id as url_atualizar %}{% endif %}
+<script src="{% static 'js/mensagens.js' %}" data-atualizar-url="{{ url_atualizar }}" defer></script>
 {% endblock %}

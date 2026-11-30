@@ -25,7 +25,7 @@ recrutamento: integrantes, total_integrantes, vagas_abertas; divulgação: prazo
     </header>
 
     <h3 class="opportunity-card-title"><a href="{{ o.get_absolute_url|default:'#' }}">{{ o.titulo }}</a></h3>
-    <p class="opportunity-card-text">{{ o.descricao }}</p>
+    <p class="opportunity-card-text">{{ o.descricao|truncatechars:160 }}</p>
 
     <ul class="chips" aria-label="Categoria e habilidades">
         <li class="chip chip--categoria">{% include "components/icon.html" with name=o.categoria.icone %}{{ o.categoria.nome }}</li>

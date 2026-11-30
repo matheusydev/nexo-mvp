@@ -576,6 +576,7 @@ a.site-menu-item:hover {
 }
 
 .dropdown-item:hover { background: rgb(245 247 245 / .06); }
+.dropdown form { display: grid; }
 
 .site-categories { margin-top: 1.5rem; padding-top: 1.75rem; border-top: 1px solid var(--color-border); }
 .site-categories-title {

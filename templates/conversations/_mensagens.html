@@ -1,0 +1,12 @@
+{% comment %}Itens da lista de mensagens. Usado pela conversa aberta e pela consulta periódica (conversations:messages).{% endcomment %}
+{% for m in mensagens %}
+    {% ifchanged m.dia %}<li class="messages-day"><span>{{ m.dia }}</span></li>{% endifchanged %}
+    <li class="message{% if m.minha %} message--mine{% endif %}">
+        {% if not m.minha %}<span class="avatar avatar--sm" aria-hidden="true">{{ contato.iniciais }}</span>{% endif %}
+        <div class="message-bubble">
+            <span class="visually-hidden">{% if m.minha %}Você{% else %}{{ contato.nome }}{% endif %}:</span>
+            <p>{{ m.texto|linebreaksbr }}</p>
+            <time datetime="{{ m.enviada_em|date:'c' }}">{{ m.enviada_em|date:"H:i" }}</time>
+        </div>
+    </li>
+{% endfor %}

@@ -119,7 +119,7 @@
                     <li class="row-card" data-busca="{{ c.oportunidade.titulo|lower }} {{ c.oportunidade.autor|lower }}">
                         <span class="row-icon">{% include "components/icon.html" with name="enviar" %}</span>
                         <div class="row-body">
-                            <h2 class="row-title">{% if c.oportunidade.url %}<a href="{{ c.oportunidade.url }}">{{ c.oportunidade.titulo }}</a>{% else %}{{ c.oportunidade.titulo }}{% endif %}</h2>
+                            <h2 class="row-title"><a href="{{ c.oportunidade.get_absolute_url }}">{{ c.oportunidade.titulo }}</a></h2>
                             <p class="row-sub">{{ c.oportunidade.autor }}</p>
                             <ul class="row-meta">
                                 <li>{% include "components/icon.html" with name="relogio" %}Enviada há {{ c.enviada_em|timesince }}</li>
@@ -132,9 +132,8 @@
                                     {% include "components/icon.html" with name="mais" %}
                                 </button>
                                 <div class="dropdown dropdown--right" hidden>
-                                    {% if c.oportunidade.url %}<a class="dropdown-item" href="{{ c.oportunidade.url }}">Ver oportunidade</a>{% endif %}
-                                    {# Backend: link para a conversa vinculada à candidatura. #}
-                                    <a class="dropdown-item" href="#">Abrir conversa</a>
+                                    <a class="dropdown-item" href="{{ c.oportunidade.get_absolute_url }}">Ver oportunidade</a>
+                                    <a class="dropdown-item" href="{% url 'conversations:detail' c.conversation.pk %}">Abrir conversa</a>
                                 </div>
                             </div>
                         </div>
@@ -191,11 +190,11 @@
                                 <li>{% include "components/icon.html" with name="pessoas" %}{{ c.oportunidade.vagas_abertas }} vaga{{ c.oportunidade.vagas_abertas|pluralize }} restante{{ c.oportunidade.vagas_abertas|pluralize }}</li>
                             </ul>
                             {% if c.status == 'pendente' %}
-                                {# Backend: apontar action para aceitar/recusar candidatura (applications). #}
-                                <form method="post" action="#" class="row-actions">
+                                <form method="post" action="{% url 'applications:decide' %}" class="row-actions">
                                     {% csrf_token %}
                                     <input type="hidden" name="application" value="{{ c.id }}">
-                                    <button class="button button--outline button--sm" type="submit" name="decision" value="accept"{% if not c.oportunidade.vagas_abertas %} disabled title="Sem vagas disponíveis"{% endif %}>Aceitar</button>
+                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                    <button class="button button--outline button--sm" type="submit" name="decision" value="accept"{% if c.oportunidade.status == 'encerrada' %} disabled title="Oportunidade encerrada"{% elif not c.oportunidade.vagas_abertas %} disabled title="Sem vagas disponíveis"{% endif %}>Aceitar</button>
                                     <button class="button button--sm" type="submit" name="decision" value="reject">Recusar</button>
                                 </form>
                             {% endif %}
@@ -207,9 +206,8 @@
                                     {% include "components/icon.html" with name="mais" %}
                                 </button>
                                 <div class="dropdown dropdown--right" hidden>
-                                    {# Backend: usar o id real do candidato e a conversa vinculada. #}
-                                    <a class="dropdown-item" href="{% url 'accounts:profile_detail' 2 %}">Ver perfil</a>
-                                    <a class="dropdown-item" href="#">Conversar</a>
+                                    <a class="dropdown-item" href="{% url 'accounts:profile_detail' c.candidato.id %}">Ver perfil</a>
+                                    <a class="dropdown-item" href="{% url 'conversations:detail' c.conversation.pk %}">Conversar</a>
                                 </div>
                             </div>
                         </div>

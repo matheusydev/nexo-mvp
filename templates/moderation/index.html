@@ -80,7 +80,7 @@
                         <div class="action-menu">
                             <button class="icon-button icon-button--bordered action-menu-trigger" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Ações de {{ u.nome }}">{% include "components/icon.html" with name="mais" %}</button>
                             <div class="dropdown dropdown--right" hidden>
-                                {% if u.perfil_url %}<a class="dropdown-item" href="{{ u.perfil_url }}">Ver perfil</a>{% endif %}
+                                <a class="dropdown-item" href="{{ u.perfil_url }}">Ver perfil</a>
                                 {% if u.status == 'suspenso' %}
                                     <button class="dropdown-item" type="button" data-abrir-modal="modal-reativar" data-campo-user="{{ u.id }}" data-campo-nome="{{ u.nome }}">Reativar</button>
                                 {% else %}
@@ -190,23 +190,29 @@
         <thead><tr><th scope="col">Oportunidade</th><th scope="col">Motivo</th><th scope="col">Status</th><th scope="col">Data</th><th scope="col"><span class="visually-hidden">Ações</span></th></tr></thead>
         <tbody>
             {% for d in pagina %}
-                <tr class="data-row" data-busca="{{ d.oportunidade.titulo|lower }} {{ d.denunciante|lower }} {{ d.motivo|lower }}">
-                    <td data-label="Oportunidade"><span class="user-cell"><span class="row-icon row-icon--sm">{% include "components/icon.html" with name="bandeira" %}</span><span><strong>{{ d.oportunidade.titulo }}</strong><span>Denunciada por {{ d.denunciante }}</span></span></span></td>
+                <tr class="data-row" data-busca="{{ d.titulo|lower }} {{ d.denunciante|lower }} {{ d.motivo|lower }}">
+                    <td data-label="Oportunidade"><span class="user-cell"><span class="row-icon row-icon--sm">{% include "components/icon.html" with name="bandeira" %}</span><span><strong>{{ d.titulo }}</strong><span>Denunciada por {{ d.denunciante }}{% if not d.oportunidade %} · publicação removida{% endif %}</span></span></span></td>
                     <td data-label="Motivo" class="cell-wrap">{{ d.motivo }}</td>
                     <td data-label="Status">{% if d.status == 'pendente' %}<span class="badge badge--open">Pendente</span>{% else %}<span class="badge badge--closed">Resolvida</span>{% endif %}</td>
                     <td data-label="Data">{{ d.data|date:"j \d\e M. \d\e Y"|lower }}</td>
                     <td class="cell-actions">
+                        {% if d.oportunidade or d.status == 'pendente' %}
                         <div class="action-menu">
                             <button class="icon-button icon-button--bordered action-menu-trigger" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Ações da denúncia">{% include "components/icon.html" with name="mais" %}</button>
                             <div class="dropdown dropdown--right" hidden>
-                                <a class="dropdown-item" href="{{ d.oportunidade.url }}">Ver oportunidade</a>
+                                {% if d.oportunidade %}<a class="dropdown-item" href="{{ d.oportunidade.get_absolute_url }}">Ver oportunidade</a>{% endif %}
                                 {% if d.status == 'pendente' %}
-                                    <button class="dropdown-item" type="button" data-abrir-modal="modal-remover" data-oportunidade="{{ d.oportunidade.id }}" data-campo-report="{{ d.id }}" data-campo-nome="{{ d.oportunidade.titulo }}">Remover publicação</button>
-                                    <button class="dropdown-item" type="button" data-abrir-modal="modal-suspender" data-campo-user="{{ d.oportunidade.autor_id }}" data-campo-report="{{ d.id }}" data-campo-nome="{{ d.oportunidade.autor }}">Suspender autor</button>
+                                    {% if d.oportunidade %}
+                                        <button class="dropdown-item" type="button" data-abrir-modal="modal-remover" data-oportunidade="{{ d.oportunidade.id }}" data-campo-report="{{ d.id }}" data-campo-nome="{{ d.titulo }}">Remover publicação</button>
+                                        {% if not d.oportunidade.autor.is_staff %}
+                                            <button class="dropdown-item" type="button" data-abrir-modal="modal-suspender" data-campo-user="{{ d.oportunidade.autor.id }}" data-campo-report="{{ d.id }}" data-campo-nome="{{ d.oportunidade.autor }}">Suspender autor</button>
+                                        {% endif %}
+                                    {% endif %}
                                     <button class="dropdown-item" type="button" data-abrir-modal="modal-descartar" data-campo-report="{{ d.id }}">Descartar denúncia</button>
                                 {% endif %}
                             </div>
                         </div>
+                        {% endif %}
                     </td>
                 </tr>
             {% empty %}
@@ -219,11 +225,11 @@
     {% endwith %}
 </section>
 
-{# Backend: apontar as actions para as rotas de moderação. #}
 <dialog class="modal" id="modal-suspender" aria-labelledby="modal-suspender-titulo">
-    <form method="post" action="#" class="modal-form" novalidate>
+    <form method="post" action="{% url 'moderation:suspend' %}" class="modal-form" novalidate>
         {% csrf_token %}
         <input type="hidden" name="user" value=""><input type="hidden" name="report" value="">
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
         <h2 id="modal-suspender-titulo">Suspender usuário</h2>
         <p><strong data-preencher="nome"></strong> não poderá entrar na plataforma até ser reativado.</p>
         <label class="field-label" for="id_suspend_reason">Motivo</label>
@@ -236,9 +242,10 @@
     </form>
 </dialog>
 <dialog class="modal" id="modal-reativar" aria-labelledby="modal-reativar-titulo">
-    <form method="post" action="#" class="modal-form">
+    <form method="post" action="{% url 'moderation:reactivate' %}" class="modal-form">
         {% csrf_token %}
         <input type="hidden" name="user" value="">
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
         <h2 id="modal-reativar-titulo">Reativar usuário</h2>
         <p><strong data-preencher="nome"></strong> voltará a ter acesso à plataforma.</p>
         <div class="modal-actions">
@@ -248,9 +255,10 @@
     </form>
 </dialog>
 <dialog class="modal" id="modal-remover" aria-labelledby="modal-remover-titulo">
-    <form method="post" action="#" class="modal-form" novalidate>
+    <form method="post" action="{% url 'moderation:remove' %}" class="modal-form" novalidate>
         {% csrf_token %}
         <input type="hidden" name="opportunity" value=""><input type="hidden" name="report" value="">
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
         <h2 id="modal-remover-titulo">Remover publicação</h2>
         <p>“<strong data-preencher="nome"></strong>” será removida da plataforma. Esta ação não pode ser desfeita.</p>
         <label class="field-label" for="id_remove_reason">Motivo</label>
@@ -263,9 +271,10 @@
     </form>
 </dialog>
 <dialog class="modal" id="modal-descartar" aria-labelledby="modal-descartar-titulo">
-    <form method="post" action="#" class="modal-form">
+    <form method="post" action="{% url 'moderation:dismiss' %}" class="modal-form">
         {% csrf_token %}
         <input type="hidden" name="report" value="">
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
         <h2 id="modal-descartar-titulo">Descartar denúncia</h2>
         <p>A denúncia será marcada como resolvida sem ação sobre a publicação.</p>
         <div class="modal-actions">

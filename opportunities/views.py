@@ -1,84 +1,114 @@
+from django.core.exceptions import PermissionDenied
+from django.db.models import Q
 from django.http import Http404
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
-from . import mocks
+from applications.models import Application
+from config.navigation import redirect_next
+
+from .forms import OpportunityForm
+from .models import CATEGORIAS, Opportunity
+
+ATIVIDADE = {
+    Application.Status.PENDENTE: ("enviada", "Candidatura enviada"),
+    Application.Status.ACEITA: ("aceita", "Candidatura aceita"),
+    Application.Status.RECUSADA: ("recusada", "Candidatura recusada"),
+}
+
+
+def _atividade_recente(user):
+    candidaturas = user.applications.select_related("opportunity")[:3]
+    return [
+        {"tipo": ATIVIDADE[c.status][0], "titulo": ATIVIDADE[c.status][1], "detalhe": c.opportunity.title,
+         "quando": c.created_at}
+        for c in candidaturas
+    ]
 
 
 def feed(request):
-    # Backend: trocar mocks por consultas (Opportunity, Application) e request.user.
     categoria = request.GET.get("categoria", "")
     busca = request.GET.get("q", "").strip()
-    itens = mocks.oportunidades()
+    # Meta.ordering não vale para consultas agregadas (with_accepted_count): ordem explícita.
+    oportunidades = Opportunity.objects.select_related("author").with_accepted_count().order_by("-created_at", "-id")
     if categoria:
-        itens = [o for o in itens if o["categoria"]["slug"] == categoria]
+        oportunidades = oportunidades.filter(category=categoria)
     if busca:
-        termo = busca.casefold()
-        itens = [o for o in itens if termo in (o["titulo"] + " " + o["descricao"]).casefold()]
+        oportunidades = oportunidades.filter(
+            Q(title__icontains=busca) | Q(description__icontains=busca) | Q(author__full_name__icontains=busca)
+        )
     return render(request, "opportunities/feed.html", {
-        "oportunidades": itens,
-        "categorias": mocks.CATEGORIAS,
+        "oportunidades": oportunidades,
+        "categorias": CATEGORIAS,
         "categoria_atual": categoria,
         "busca": busca,
-        "usuario": mocks.USUARIO,
-        "atividades": mocks.atividade_recente(),
+        "atividades": _atividade_recente(request.user),
     })
 
 
 def detail(request, pk):
-    # Backend: get_object_or_404(Opportunity, pk=pk); eh_autor = author == request.user;
-    # ja_candidatou = Application existe para (request.user, oportunidade).
-    oportunidade = mocks.oportunidade(pk)
-    if oportunidade is None:
-        raise Http404
-    # Apenas para pré-visualização dos estados com mocks: ?visao=autor ou ?visao=candidato.
-    visao = request.GET.get("visao", "")
+    oportunidade = get_object_or_404(Opportunity.objects.select_related("author").with_accepted_count(), pk=pk)
+    eh_autor = oportunidade.author_id == request.user.pk
     return render(request, "opportunities/detail.html", {
         "oportunidade": oportunidade,
-        "eh_autor": visao == "autor",
-        "ja_candidatou": visao == "candidato",
-        "usuario": mocks.USUARIO,
+        "eh_autor": eh_autor,
+        "ja_candidatou": not eh_autor and oportunidade.applications.filter(user=request.user).exists(),
     })
 
 
-def _form_de(oportunidade):
-    """Converte o mock no formato lido pelo template (form.<campo>.value)."""
-    o = oportunidade
-    valores = {
-        "modality": o["modalidade"],
-        "title": o["titulo"],
-        "category": o["categoria"]["slug"],
-        "format": o.get("formato", "").lower().replace("í", "i"),
-        "duration": o.get("duracao", ""),
-        "slots": o.get("vagas_abertas", ""),
-        "link": o.get("link", ""),
-        "deadline": o["prazo"].isoformat() if o.get("prazo") else "",
-        "description": o["descricao"],
-        "skills": ", ".join(o["habilidades"]),
-    }
-    return {campo: {"value": valor} for campo, valor in valores.items()}
+def _do_autor(request, pk):
+    oportunidade = get_object_or_404(Opportunity, pk=pk)
+    if oportunidade.author_id != request.user.pk:
+        raise PermissionDenied
+    return oportunidade
+
+
+def _render_form(request, form, modo, oportunidade=None):
+    return render(request, "opportunities/form.html", {
+        "modo": modo,
+        "oportunidade": oportunidade,
+        "form": form,
+        "categorias": CATEGORIAS,
+    })
 
 
 def create(request):
-    # Backend: OpportunityForm; em POST válido, salvar com author=request.user
-    # e redirecionar para os detalhes.
-    tipo = request.GET.get("tipo", "")
-    return render(request, "opportunities/form.html", {
-        "modo": "criar",
-        "form": {"modality": {"value": tipo if tipo in ("divulgacao", "recrutamento") else "divulgacao"}},
-        "categorias": mocks.CATEGORIAS,
-        "usuario": mocks.USUARIO,
-    })
+    if request.method == "POST":
+        form = OpportunityForm(request.POST)
+        if form.is_valid():
+            form.instance.author = request.user
+            return redirect(form.save())
+    else:
+        tipo = request.GET.get("tipo", "")
+        form = OpportunityForm(initial={"modality": tipo if tipo in Opportunity.Modality.values else None})
+    return _render_form(request, form, "criar")
 
 
 def edit(request, pk):
-    # Backend: get_object_or_404 + só o autor; OpportunityForm(instance=...).
-    oportunidade = mocks.oportunidade(pk)
-    if oportunidade is None:
+    oportunidade = _do_autor(request, pk)
+    form = OpportunityForm(request.POST or None, instance=oportunidade)
+    if request.method == "POST" and form.is_valid():
+        return redirect(form.save())
+    return _render_form(request, form, "editar", oportunidade)
+
+
+def _oportunidade_do_post(request):
+    pk = request.POST.get("opportunity", "")
+    if not pk.isdigit():
         raise Http404
-    return render(request, "opportunities/form.html", {
-        "modo": "editar",
-        "oportunidade": oportunidade,
-        "form": _form_de(oportunidade),
-        "categorias": mocks.CATEGORIAS,
-        "usuario": mocks.USUARIO,
-    })
+    return _do_autor(request, int(pk))
+
+
+@require_POST
+def close(request):
+    oportunidade = _oportunidade_do_post(request)
+    if oportunidade.is_open:
+        oportunidade.status = Opportunity.Status.ENCERRADA
+        oportunidade.save(update_fields=["status"])
+    return redirect_next(request, oportunidade.get_absolute_url())
+
+
+@require_POST
+def delete(request):
+    _oportunidade_do_post(request).delete()
+    return redirect("applications:activity")

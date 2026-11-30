@@ -47,24 +47,11 @@
         </header>
 
         <h1 class="detail-title">{{ o.titulo }}</h1>
-        <p class="detail-lead">{{ o.descricao }}</p>
+        <p class="detail-lead">{{ o.descricao|linebreaksbr }}</p>
         <ul class="chips" aria-label="Categoria e habilidades">
             <li class="chip chip--categoria">{% include "components/icon.html" with name=o.categoria.icone %}{{ o.categoria.nome }}</li>
             {% for habilidade in o.habilidades %}<li class="chip">{{ habilidade }}</li>{% endfor %}
         </ul>
-
-        <div class="detail-body">
-            {% if o.sobre %}
-                <h2 class="detail-subtitle">Sobre a oportunidade</h2>
-                <p>{{ o.sobre }}</p>
-            {% endif %}
-            {% if o.atividades %}
-                <h2 class="detail-subtitle">{% if o.modalidade == 'recrutamento' %}Atividades{% else %}Requisitos{% endif %}</h2>
-                <ul class="bullet-list">
-                    {% for item in o.atividades %}<li>{{ item }}</li>{% endfor %}
-                </ul>
-            {% endif %}
-        </div>
     </article>
 
     <aside class="detail-aside" aria-label="Resumo da oportunidade">
@@ -104,8 +91,7 @@
 {% else %}
     {% if o.modalidade == 'recrutamento' and o.status != 'encerrada' and not ja_candidatou %}
         <dialog class="modal" id="modal-candidatura" aria-labelledby="modal-candidatura-titulo">
-            {# Backend: apontar action para a rota de candidatura (applications). #}
-            <form method="post" action="#" class="modal-form">
+            <form method="post" action="{% url 'applications:apply' %}" class="modal-form">
                 {% csrf_token %}
                 <input type="hidden" name="opportunity" value="{{ o.id }}">
                 <h2 id="modal-candidatura-titulo">Confirmar candidatura</h2>
