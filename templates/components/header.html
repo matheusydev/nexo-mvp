@@ -1,7 +1,30 @@
 {% load static %}
+{% url 'opportunities:list' as url_oportunidades %}
+{% url 'accounts:profile' as url_perfil %}
 <header class="site-header">
+    <button class="site-header-menu" type="button" aria-controls="menu-principal" aria-expanded="false" aria-label="Abrir menu">
+        {% include "components/icon.html" with name="menu" %}
+    </button>
     <a class="site-brand" href="{% url 'inicio' %}">
-        <img src="{% static 'img/simbolo_nexo.png' %}" width="30" height="30" alt="">
+        <img src="{% static 'img/simbolo_nexo.png' %}" width="40" height="40" alt="">
         <span>Nexo</span>
     </a>
+    <form class="site-search" role="search" method="get" action="{{ url_oportunidades }}">
+        <label class="visually-hidden" for="busca-global">Buscar oportunidades</label>
+        {% include "components/icon.html" with name="busca" class="site-search-icon" %}
+        <input class="site-search-input" type="search" id="busca-global" name="q" value="{{ busca }}"
+               placeholder="Buscar oportunidades, pessoas ou projetos..." autocomplete="off">
+        <kbd class="site-search-kbd" aria-hidden="true">/</kbd>
+    </form>
+    <div class="user-menu">
+        <button class="user-menu-trigger" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="menu-usuario" aria-label="Menu do usuário">
+            <span class="avatar">{% if usuario.iniciais %}{{ usuario.iniciais }}{% else %}{% include "components/icon.html" with name="perfil" %}{% endif %}</span>
+            {% include "components/icon.html" with name="seta-baixo" class="user-menu-caret" %}
+        </button>
+        <div class="dropdown" id="menu-usuario" hidden>
+            <a class="dropdown-item" href="{{ url_perfil|default:'#' }}">Perfil</a>
+            {# Backend: trocar por form POST para a rota de logout. #}
+            <a class="dropdown-item" href="#">Sair</a>
+        </div>
+    </div>
 </header>
