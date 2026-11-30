@@ -1,0 +1,62 @@
+{% comment %}
+Cartão de oportunidade. Uso: {% include "components/opportunity_card.html" with opportunity=o %}
+Campos: modalidade (recrutamento|divulgacao), autor.nome/iniciais, publicado_em, titulo,
+descricao, categoria (nome, slug, icone), habilidades, status (aberta|encerrada),
+recrutamento: integrantes, total_integrantes, vagas_abertas; divulgação: prazo, link.
+{% endcomment %}
+{% with o=opportunity %}
+<article class="opportunity-card{% if o.status == 'encerrada' %} is-closed{% endif %}"
+         data-categoria="{{ o.categoria.slug }}" data-busca="{{ o.titulo|lower }} {{ o.descricao|lower }} {{ o.autor.nome|lower }}">
+    <header class="opportunity-card-head">
+        <span class="avatar avatar--lg" aria-hidden="true">{{ o.autor.iniciais }}</span>
+        <div class="opportunity-card-author">
+            <span class="opportunity-card-author-name">{{ o.autor.nome }}</span>
+            <time datetime="{{ o.publicado_em|date:'c' }}">há {{ o.publicado_em|timesince }}</time>
+        </div>
+        <div class="action-menu">
+            <button class="icon-button action-menu-trigger" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Mais ações">
+                {% include "components/icon.html" with name="mais" %}
+            </button>
+            <div class="dropdown dropdown--right" hidden>
+                <a class="dropdown-item" href="{{ o.get_absolute_url|default:'#' }}">Ver detalhes</a>
+                <button class="dropdown-item" type="button" data-abrir-modal="modal-denuncia" data-oportunidade="{{ o.id }}">Denunciar</button>
+            </div>
+        </div>
+    </header>
+
+    <h3 class="opportunity-card-title"><a href="{{ o.get_absolute_url|default:'#' }}">{{ o.titulo }}</a></h3>
+    <p class="opportunity-card-text">{{ o.descricao }}</p>
+
+    <ul class="chips" aria-label="Categoria e habilidades">
+        <li class="chip chip--categoria">{% include "components/icon.html" with name=o.categoria.icone %}{{ o.categoria.nome }}</li>
+        {% for habilidade in o.habilidades|slice:":3" %}<li class="chip">{{ habilidade }}</li>{% endfor %}
+        {% if o.habilidades|length > 3 %}<li class="chip">+{{ o.habilidades|length|add:"-3" }}</li>{% endif %}
+    </ul>
+
+    <footer class="opportunity-card-foot">
+        {% if o.modalidade == 'recrutamento' %}
+            <p class="opportunity-card-meta">
+                {% include "components/icon.html" with name="pessoas" %}
+                <span>{{ o.integrantes }} de {{ o.total_integrantes }} integrantes</span>
+                <span class="divider" aria-hidden="true"></span>
+                <span>{% if o.status == 'encerrada' %}Encerrada{% else %}{{ o.vagas_abertas }} vaga{{ o.vagas_abertas|pluralize }} aberta{{ o.vagas_abertas|pluralize }}{% endif %}</span>
+            </p>
+            {% if o.status == 'encerrada' %}
+                <span class="button button--outline" aria-disabled="true">Encerrada</span>
+            {% else %}
+                <a class="button button--outline" href="{{ o.get_absolute_url|default:'#' }}">Quero participar {% include "components/icon.html" with name="seta-direita" %}</a>
+            {% endif %}
+        {% else %}
+            <p class="opportunity-card-meta">
+                {% include "components/icon.html" with name="calendario" %}
+                <span>{% if o.status == 'encerrada' %}Inscrições encerradas{% else %}Inscrições até {{ o.prazo|date:"j \d\e M"|lower }}.{% endif %}</span>
+            </p>
+            {% if o.status == 'encerrada' %}
+                <span class="button button--outline" aria-disabled="true">Encerrada</span>
+            {% else %}
+                <a class="button button--outline" href="{{ o.link }}" target="_blank" rel="noopener noreferrer">Acessar oportunidade {% include "components/icon.html" with name="externo" %}</a>
+            {% endif %}
+        {% endif %}
+    </footer>
+</article>
+{% endwith %}

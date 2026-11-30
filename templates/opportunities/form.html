@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}{% if modo == 'editar' %}Editar oportunidade{% else %}Criar oportunidade{% endif %} | Nexo{% endblock %}
+
+{% block conteudo %}
+{% url 'opportunities:list' as url_oportunidades %}
+{% if modo == 'editar' %}{% url 'opportunities:detail' oportunidade.id as url_voltar %}{% else %}{% url 'opportunities:list' as url_voltar %}{% endif %}
+<a class="back-link back-link--title" href="{{ url_voltar }}">{% include "components/icon.html" with name="seta-esquerda" %}<span>{% if modo == 'editar' %}Editar oportunidade{% else %}Criar oportunidade{% endif %}</span></a>
+
+<div class="detail">
+    <form class="panel form-panel" method="post" id="form-oportunidade" novalidate>
+        {% csrf_token %}
+        <div class="form-panel-body">
+            <h1 class="panel-title form-panel-title">Informações principais</h1>
+            <p class="form-panel-subtitle">Defina os detalhes da oportunidade que você quer publicar.</p>
+            <div class="field-errors" role="alert">{{ form.non_field_errors }}</div>
+
+            <fieldset class="segmented">
+                <legend class="field-label">Tipo de publicação *</legend>
+                <div class="segmented-options">
+                    <label class="segmented-option">
+                        <input type="radio" name="modality" value="divulgacao"{% if form.modality.value != 'recrutamento' %} checked{% endif %}>
+                        <span>{% include "components/icon.html" with name="maleta" %}Divulgação</span>
+                    </label>
+                    <label class="segmented-option">
+                        <input type="radio" name="modality" value="recrutamento"{% if form.modality.value == 'recrutamento' %} checked{% endif %}>
+                        <span>{% include "components/icon.html" with name="pessoas" %}Recrutamento</span>
+                    </label>
+                </div>
+                <p class="field-hint" data-so="divulgacao">Compartilhe uma oportunidade que já existe, com link para participação.</p>
+                <p class="field-hint" data-so="recrutamento" hidden>Forme uma equipe: interessados se candidatam e você aceita ou recusa.</p>
+                <div class="field-errors">{{ form.modality.errors }}</div>
+            </fieldset>
+
+            <div class="form-grid">
+                <div class="field form-col-full">
+                    <label class="field-label" for="id_title">Título da oportunidade *</label>
+                    <input class="input" type="text" id="id_title" name="title" maxlength="120" required
+                           placeholder="Ex.: Equipe para projeto de extensão" value="{{ form.title.value|default_if_none:'' }}"
+                           data-erro-vazio="Informe o título." aria-describedby="erros-title">
+                    <div class="field-errors" id="erros-title">{{ form.title.errors }}</div>
+                </div>
+
+                <div class="field">
+                    <label class="field-label" for="id_category">Categoria *</label>
+                    <div class="select-wrap">
+                        <select class="select select--field" id="id_category" name="category" required
+                                data-erro-vazio="Escolha uma categoria." aria-describedby="erros-category">
+                            <option value="">Selecione</option>
+                            {% for categoria in categorias %}
+                                <option value="{{ categoria.slug }}" data-icone="{{ categoria.icone }}"{% if form.category.value == categoria.slug %} selected{% endif %}>{{ categoria.nome }}</option>
+                            {% endfor %}
+                        </select>
+                        {% include "components/icon.html" with name="seta-baixo" class="select-caret" %}
+                    </div>
+                    <div class="field-errors" id="erros-category">{{ form.category.errors }}</div>
+                </div>
+
+                <div class="field">
+                    <label class="field-label" for="id_format">Formato *</label>
+                    <div class="select-wrap">
+                        <select class="select select--field" id="id_format" name="format" required
+                                data-erro-vazio="Escolha o formato." aria-describedby="erros-format">
+                            <option value="">Selecione</option>
+                            <option value="remoto"{% if form.format.value == 'remoto' %} selected{% endif %}>Remoto</option>
+                            <option value="presencial"{% if form.format.value == 'presencial' %} selected{% endif %}>Presencial</option>
+                            <option value="hibrido"{% if form.format.value == 'hibrido' %} selected{% endif %}>Híbrido</option>
+                        </select>
+                        {% include "components/icon.html" with name="seta-baixo" class="select-caret" %}
+                    </div>
+                    <div class="field-errors" id="erros-format">{{ form.format.errors }}</div>
+                </div>
+
+                <div class="field">
+                    <label class="field-label" for="id_duration">Duração</label>
+                    <input class="input" type="text" id="id_duration" name="duration" maxlength="40"
+                           placeholder="Ex.: 6 meses" value="{{ form.duration.value|default_if_none:'' }}" aria-describedby="erros-duration">
+                    <div class="field-errors" id="erros-duration">{{ form.duration.errors }}</div>
+                </div>
+
+                <div class="field">
+                    <label class="field-label" for="id_deadline">Inscrições até<span data-so="divulgacao"> *</span></label>
+                    <input class="input" type="date" id="id_deadline" name="deadline" value="{{ form.deadline.value|default_if_none:'' }}"
+                           data-obrigatorio-em="divulgacao" data-erro-vazio="Informe o prazo de inscrição." aria-describedby="erros-deadline">
+                    <div class="field-errors" id="erros-deadline">{{ form.deadline.errors }}</div>
+                </div>
+
+                <div class="field" data-so="recrutamento" hidden>
+                    <label class="field-label" for="id_slots">Vagas *</label>
+                    <div class="stepper">
+                        <input class="input" type="number" id="id_slots" name="slots" min="1" max="99" inputmode="numeric"
+                               value="{{ form.slots.value|default_if_none:'1'|default:'1' }}"
+                               data-obrigatorio-em="recrutamento" data-erro-vazio="Informe a quantidade de vagas." aria-describedby="erros-slots">
+                        <button class="stepper-button" type="button" data-passo="-1" aria-label="Diminuir vagas">−</button>
+                        <button class="stepper-button" type="button" data-passo="1" aria-label="Aumentar vagas">+</button>
+                    </div>
+                    <div class="field-errors" id="erros-slots">{{ form.slots.errors }}</div>
+                </div>
+
+                <div class="field" data-so="divulgacao">
+                    <label class="field-label" for="id_link">Link para participação *</label>
+                    <input class="input" type="url" id="id_link" name="link" placeholder="https://"
+                           value="{{ form.link.value|default_if_none:'' }}"
+                           data-obrigatorio-em="divulgacao" data-erro-vazio="Informe o link da oportunidade." aria-describedby="erros-link">
+                    <div class="field-errors" id="erros-link">{{ form.link.errors }}</div>
+                </div>
+
+                <div class="field form-col-full">
+                    <label class="field-label" for="id_description">Descrição *</label>
+                    <textarea class="textarea" id="id_description" name="description" rows="6" maxlength="2000" required
+                              placeholder="Descreva o contexto, as atividades e os requisitos..."
+                              data-erro-vazio="Escreva uma descrição." aria-describedby="erros-description">{{ form.description.value|default_if_none:'' }}</textarea>
+                    <div class="field-errors" id="erros-description">{{ form.description.errors }}</div>
+                </div>
+
+                <div class="field form-col-full">
+                    <label class="field-label" for="campo-habilidade">Habilidades</label>
+                    <input class="input" type="text" id="campo-habilidade" placeholder="Digite e pressione Enter" maxlength="30" aria-describedby="dica-habilidades erros-skills">
+                    <p class="field-hint" id="dica-habilidades">Separe com Enter ou vírgula. Até 10 habilidades.</p>
+                    <input type="hidden" name="skills" id="id_skills" value="{{ form.skills.value|default_if_none:'' }}">
+                    <ul class="chips chips--removable" id="lista-habilidades" aria-label="Habilidades adicionadas"></ul>
+                    <div class="field-errors" id="erros-skills">{{ form.skills.errors }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-panel-foot">
+            {% if modo == 'editar' %}<a class="button button--ghost" href="{{ url_voltar }}">Cancelar</a>{% endif %}
+            <button class="button button--primary" type="submit">
+                {% include "components/icon.html" with name="enviar" %}{% if modo == 'editar' %}Salvar alterações{% else %}Publicar oportunidade{% endif %}
+            </button>
+        </div>
+    </form>
+
+    <aside class="detail-aside" aria-label="Prévia e dicas">
+        <section class="panel" aria-labelledby="titulo-previa">
+            <h2 class="panel-title form-panel-title" id="titulo-previa">Prévia da oportunidade</h2>
+            <p class="form-panel-subtitle">Veja como a sua oportunidade será exibida no feed.</p>
+            <article class="opportunity-card opportunity-card--preview" aria-live="polite">
+                <header class="opportunity-card-head">
+                    <span class="avatar avatar--lg" aria-hidden="true">{{ usuario.iniciais }}</span>
+                    <div class="opportunity-card-author">
+                        <span class="opportunity-card-author-name">{{ usuario.nome }}</span>
+                        <span class="opportunity-card-time">agora</span>
+                    </div>
+                </header>
+                <h3 class="opportunity-card-title" data-previa="titulo" data-vazio="Título da oportunidade"></h3>
+                <p class="opportunity-card-text" data-previa="descricao" data-vazio="A descrição aparece aqui."></p>
+                <ul class="chips" data-previa="chips"></ul>
+                <footer class="opportunity-card-foot">
+                    <p class="opportunity-card-meta" data-so="recrutamento" hidden>
+                        {% include "components/icon.html" with name="pessoas" %}<span data-previa="vagas"></span>
+                    </p>
+                    <p class="opportunity-card-meta" data-so="divulgacao">
+                        {% include "components/icon.html" with name="calendario" %}<span data-previa="prazo"></span>
+                    </p>
+                </footer>
+            </article>
+            <template id="icones-categoria">
+                {% for categoria in categorias %}<span data-slug="{{ categoria.slug }}">{% include "components/icon.html" with name=categoria.icone %}</span>{% endfor %}
+            </template>
+        </section>
+
+        <section class="panel" aria-labelledby="titulo-dicas">
+            <h2 class="panel-title tips-title" id="titulo-dicas">{% include "components/icon.html" with name="lampada" %}Dicas para uma boa oportunidade</h2>
+            <ul class="tips-list">
+                <li>{% include "components/icon.html" with name="visto" %}Use um título claro e objetivo.</li>
+                <li>{% include "components/icon.html" with name="visto" %}Descreva bem o contexto e as atividades.</li>
+                <li>{% include "components/icon.html" with name="visto" %}Informe o prazo, o formato e o número de vagas.</li>
+                <li>{% include "components/icon.html" with name="visto" %}Adicione as principais habilidades envolvidas.</li>
+            </ul>
+        </section>
+    </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/criar.js' %}" defer></script>
+{% endblock %}

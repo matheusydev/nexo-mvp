@@ -1,0 +1,257 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Minha atividade | Nexo{% endblock %}
+
+{% block conteudo %}
+{% url 'applications:activity' as url_atividade %}
+{% url 'opportunities:create' as url_criar %}
+<div class="detail">
+    <div class="activity-main">
+        <header class="page-head">
+            <h1 class="page-title">Minha atividade</h1>
+            <p class="page-subtitle">Gerencie suas oportunidades, acompanhe suas candidaturas e avalie interessados.</p>
+        </header>
+
+        <div class="tabs" role="tablist" aria-label="Seções da atividade">
+            <a class="tab" role="tab" id="aba-oportunidades" href="?aba=oportunidades" aria-controls="painel-oportunidades" aria-selected="{% if aba == 'oportunidades' %}true{% else %}false{% endif %}">{% include "components/icon.html" with name="maleta" %}Minhas oportunidades</a>
+            <a class="tab" role="tab" id="aba-candidaturas" href="?aba=candidaturas" aria-controls="painel-candidaturas" aria-selected="{% if aba == 'candidaturas' %}true{% else %}false{% endif %}">{% include "components/icon.html" with name="enviar" %}Minhas candidaturas</a>
+            <a class="tab" role="tab" id="aba-recebidas" href="?aba=recebidas" aria-controls="painel-recebidas" aria-selected="{% if aba == 'recebidas' %}true{% else %}false{% endif %}">{% include "components/icon.html" with name="pessoas" %}Candidaturas recebidas</a>
+        </div>
+
+        {# ---------- Minhas oportunidades ---------- #}
+        <section class="tab-panel" role="tabpanel" id="painel-oportunidades" aria-labelledby="aba-oportunidades"{% if aba != 'oportunidades' %} hidden{% endif %}>
+            {% with pagina=paginas.oportunidades %}
+            <form class="toolbar" method="get" action="{{ url_atividade }}">
+                <input type="hidden" name="aba" value="oportunidades">
+                <div class="toolbar-search">
+                    <label class="visually-hidden" for="busca-oportunidades">Buscar nas minhas oportunidades</label>
+                    {% include "components/icon.html" with name="busca" class="site-search-icon" %}
+                    <input class="site-search-input" type="search" id="busca-oportunidades" placeholder="Buscar nas minhas oportunidades..." data-filtra="#lista-oportunidades" autocomplete="off">
+                </div>
+                <div class="select-wrap">
+                    <label class="visually-hidden" for="status-oportunidades">Status</label>
+                    <select class="select select--field" id="status-oportunidades" name="status" data-auto-envio>
+                        <option value="">Todos os status</option>
+                        <option value="aberta"{% if aba == 'oportunidades' and status == 'aberta' %} selected{% endif %}>Aberta</option>
+                        <option value="encerrada"{% if aba == 'oportunidades' and status == 'encerrada' %} selected{% endif %}>Encerrada</option>
+                    </select>
+                    {% include "components/icon.html" with name="seta-baixo" class="select-caret" %}
+                </div>
+            </form>
+
+            <ul class="row-list" id="lista-oportunidades">
+                {% for o in pagina %}
+                    <li class="row-card" data-busca="{{ o.titulo|lower }} {{ o.categoria.nome|lower }}">
+                        <span class="row-icon">{% include "components/icon.html" with name=o.categoria.icone %}</span>
+                        <div class="row-body">
+                            <h2 class="row-title"><a href="{{ o.get_absolute_url }}">{{ o.titulo }}</a></h2>
+                            <p class="row-sub">{% if o.modalidade == 'recrutamento' %}Recrutamento{% else %}Divulgação{% endif %} • {{ o.categoria.nome }}</p>
+                            <ul class="row-meta">
+                                {% if o.modalidade == 'recrutamento' %}
+                                    <li>{% include "components/icon.html" with name="pessoas" %}{{ o.vagas_abertas }} vaga{{ o.vagas_abertas|pluralize }}</li>
+                                    <li>{% include "components/icon.html" with name="documento" %}{{ o.total_candidatos }} candidatura{{ o.total_candidatos|pluralize }}</li>
+                                {% elif o.prazo %}
+                                    <li>{% include "components/icon.html" with name="calendario" %}Até {{ o.prazo|date:"j \d\e M"|lower }}.</li>
+                                {% endif %}
+                                {% if o.duracao %}<li>{% include "components/icon.html" with name="relogio" %}{{ o.duracao }}</li>{% endif %}
+                                {% if o.formato %}<li>{% include "components/icon.html" with name="freelance" %}{{ o.formato }}</li>{% endif %}
+                            </ul>
+                        </div>
+                        <div class="row-side">
+                            {% if o.status == 'encerrada' %}<span class="badge badge--closed">Encerrada</span>{% else %}<span class="badge badge--open">Aberta</span>{% endif %}
+                            <div class="action-menu">
+                                <button class="icon-button action-menu-trigger" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Ações de {{ o.titulo }}">
+                                    {% include "components/icon.html" with name="mais" %}
+                                </button>
+                                <div class="dropdown dropdown--right" hidden>
+                                    <a class="dropdown-item" href="{{ o.get_absolute_url }}">Ver detalhes</a>
+                                    {% if o.modalidade == 'recrutamento' %}
+                                        <a class="dropdown-item" href="?aba=recebidas&amp;oportunidade={{ o.id }}">Consultar candidatos</a>
+                                    {% endif %}
+                                    {% url 'opportunities:edit' o.id as url_editar %}
+                                    <a class="dropdown-item" href="{{ url_editar }}">Editar</a>
+                                    {% if o.status != 'encerrada' %}
+                                        <button class="dropdown-item" type="button" data-abrir-modal="modal-encerrar" data-oportunidade="{{ o.id }}">Encerrar</button>
+                                    {% endif %}
+                                    <button class="dropdown-item" type="button" data-abrir-modal="modal-excluir" data-oportunidade="{{ o.id }}">Excluir</button>
+                                </div>
+                            </div>
+                        </div>
+                    </li>
+                {% empty %}
+                    <li class="empty-state">
+                        {% include "components/icon.html" with name="maleta" class="empty-state-icon" %}
+                        <p>{% if status %}Nenhuma oportunidade com esse status.{% else %}Você ainda não publicou oportunidades.{% endif %}</p>
+                        <a class="button button--primary" href="{{ url_criar }}">Criar oportunidade</a>
+                    </li>
+                {% endfor %}
+                <li class="empty-state" data-vazio-busca hidden><p>Nenhum resultado para a busca.</p></li>
+            </ul>
+            {% include "components/pagination.html" with pagina=pagina nome="oportunidade" nome_plural="oportunidades" aba_atual="oportunidades" %}
+            {% endwith %}
+        </section>
+
+        {# ---------- Minhas candidaturas ---------- #}
+        <section class="tab-panel" role="tabpanel" id="painel-candidaturas" aria-labelledby="aba-candidaturas"{% if aba != 'candidaturas' %} hidden{% endif %}>
+            {% with pagina=paginas.candidaturas %}
+            <form class="toolbar" method="get" action="{{ url_atividade }}">
+                <input type="hidden" name="aba" value="candidaturas">
+                <div class="toolbar-search">
+                    <label class="visually-hidden" for="busca-candidaturas">Buscar nas minhas candidaturas</label>
+                    {% include "components/icon.html" with name="busca" class="site-search-icon" %}
+                    <input class="site-search-input" type="search" id="busca-candidaturas" placeholder="Buscar nas minhas candidaturas..." data-filtra="#lista-candidaturas" autocomplete="off">
+                </div>
+                <div class="select-wrap">
+                    <label class="visually-hidden" for="status-candidaturas">Status</label>
+                    <select class="select select--field" id="status-candidaturas" name="status" data-auto-envio>
+                        <option value="">Todos os status</option>
+                        <option value="pendente"{% if aba == 'candidaturas' and status == 'pendente' %} selected{% endif %}>Pendente</option>
+                        <option value="aceita"{% if aba == 'candidaturas' and status == 'aceita' %} selected{% endif %}>Aceita</option>
+                        <option value="recusada"{% if aba == 'candidaturas' and status == 'recusada' %} selected{% endif %}>Recusada</option>
+                    </select>
+                    {% include "components/icon.html" with name="seta-baixo" class="select-caret" %}
+                </div>
+            </form>
+
+            <ul class="row-list" id="lista-candidaturas">
+                {% for c in pagina %}
+                    <li class="row-card" data-busca="{{ c.oportunidade.titulo|lower }} {{ c.oportunidade.autor|lower }}">
+                        <span class="row-icon">{% include "components/icon.html" with name="enviar" %}</span>
+                        <div class="row-body">
+                            <h2 class="row-title">{% if c.oportunidade.url %}<a href="{{ c.oportunidade.url }}">{{ c.oportunidade.titulo }}</a>{% else %}{{ c.oportunidade.titulo }}{% endif %}</h2>
+                            <p class="row-sub">{{ c.oportunidade.autor }}</p>
+                            <ul class="row-meta">
+                                <li>{% include "components/icon.html" with name="relogio" %}Enviada há {{ c.enviada_em|timesince }}</li>
+                            </ul>
+                        </div>
+                        <div class="row-side">
+                            {% include "components/application_badge.html" with status=c.status %}
+                            <div class="action-menu">
+                                <button class="icon-button action-menu-trigger" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Ações da candidatura">
+                                    {% include "components/icon.html" with name="mais" %}
+                                </button>
+                                <div class="dropdown dropdown--right" hidden>
+                                    {% if c.oportunidade.url %}<a class="dropdown-item" href="{{ c.oportunidade.url }}">Ver oportunidade</a>{% endif %}
+                                    {# Backend: link para a conversa vinculada à candidatura. #}
+                                    <a class="dropdown-item" href="#">Abrir conversa</a>
+                                </div>
+                            </div>
+                        </div>
+                    </li>
+                {% empty %}
+                    <li class="empty-state">
+                        {% include "components/icon.html" with name="enviar" class="empty-state-icon" %}
+                        <p>{% if status %}Nenhuma candidatura com esse status.{% else %}Você ainda não se candidatou a oportunidades.{% endif %}</p>
+                        <a class="button" href="{% url 'opportunities:list' %}">Ver oportunidades</a>
+                    </li>
+                {% endfor %}
+                <li class="empty-state" data-vazio-busca hidden><p>Nenhum resultado para a busca.</p></li>
+            </ul>
+            {% include "components/pagination.html" with pagina=pagina nome="candidatura" nome_plural="candidaturas" aba_atual="candidaturas" %}
+            {% endwith %}
+        </section>
+
+        {# ---------- Candidaturas recebidas ---------- #}
+        <section class="tab-panel" role="tabpanel" id="painel-recebidas" aria-labelledby="aba-recebidas"{% if aba != 'recebidas' %} hidden{% endif %}>
+            {% with pagina=paginas.recebidas %}
+            <form class="toolbar" method="get" action="{{ url_atividade }}">
+                <input type="hidden" name="aba" value="recebidas">
+                {% if filtro_oportunidade %}<input type="hidden" name="oportunidade" value="{{ filtro_oportunidade.id }}">{% endif %}
+                <div class="toolbar-search">
+                    <label class="visually-hidden" for="busca-recebidas">Buscar nas candidaturas recebidas</label>
+                    {% include "components/icon.html" with name="busca" class="site-search-icon" %}
+                    <input class="site-search-input" type="search" id="busca-recebidas" placeholder="Buscar por candidato ou oportunidade..." data-filtra="#lista-recebidas" autocomplete="off">
+                </div>
+                <div class="select-wrap">
+                    <label class="visually-hidden" for="status-recebidas">Status</label>
+                    <select class="select select--field" id="status-recebidas" name="status" data-auto-envio>
+                        <option value="">Todos os status</option>
+                        <option value="pendente"{% if aba == 'recebidas' and status == 'pendente' %} selected{% endif %}>Pendente</option>
+                        <option value="aceita"{% if aba == 'recebidas' and status == 'aceita' %} selected{% endif %}>Aceita</option>
+                        <option value="recusada"{% if aba == 'recebidas' and status == 'recusada' %} selected{% endif %}>Recusada</option>
+                    </select>
+                    {% include "components/icon.html" with name="seta-baixo" class="select-caret" %}
+                </div>
+            </form>
+
+            {% if filtro_oportunidade %}
+                <p class="filter-note">Candidatos de <strong>{{ filtro_oportunidade.titulo }}</strong> · <a class="link-accent" href="?aba=recebidas">Ver todas</a></p>
+            {% endif %}
+
+            <ul class="row-list" id="lista-recebidas">
+                {% for c in pagina %}
+                    <li class="row-card" data-busca="{{ c.candidato.nome|lower }} {{ c.oportunidade.titulo|lower }}">
+                        <span class="avatar avatar--lg" aria-hidden="true">{{ c.candidato.iniciais }}</span>
+                        <div class="row-body">
+                            <h2 class="row-title">{{ c.candidato.nome }}</h2>
+                            <p class="row-sub">{{ c.oportunidade.titulo }}</p>
+                            <ul class="row-meta">
+                                <li>{% include "components/icon.html" with name="relogio" %}Recebida há {{ c.recebida_em|timesince }}</li>
+                                <li>{% include "components/icon.html" with name="pessoas" %}{{ c.oportunidade.vagas_abertas }} vaga{{ c.oportunidade.vagas_abertas|pluralize }} restante{{ c.oportunidade.vagas_abertas|pluralize }}</li>
+                            </ul>
+                            {% if c.status == 'pendente' %}
+                                {# Backend: apontar action para aceitar/recusar candidatura (applications). #}
+                                <form method="post" action="#" class="row-actions">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="application" value="{{ c.id }}">
+                                    <button class="button button--outline button--sm" type="submit" name="decision" value="accept"{% if not c.oportunidade.vagas_abertas %} disabled title="Sem vagas disponíveis"{% endif %}>Aceitar</button>
+                                    <button class="button button--sm" type="submit" name="decision" value="reject">Recusar</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                        <div class="row-side">
+                            {% include "components/application_badge.html" with status=c.status %}
+                            <div class="action-menu">
+                                <button class="icon-button action-menu-trigger" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Ações de {{ c.candidato.nome }}">
+                                    {% include "components/icon.html" with name="mais" %}
+                                </button>
+                                <div class="dropdown dropdown--right" hidden>
+                                    {# Backend: usar o id real do candidato e a conversa vinculada. #}
+                                    <a class="dropdown-item" href="{% url 'accounts:profile_detail' 2 %}">Ver perfil</a>
+                                    <a class="dropdown-item" href="#">Conversar</a>
+                                </div>
+                            </div>
+                        </div>
+                    </li>
+                {% empty %}
+                    <li class="empty-state">
+                        {% include "components/icon.html" with name="pessoas" class="empty-state-icon" %}
+                        <p>{% if status or filtro_oportunidade %}Nenhuma candidatura encontrada com esses filtros.{% else %}Você ainda não recebeu candidaturas.{% endif %}</p>
+                    </li>
+                {% endfor %}
+                <li class="empty-state" data-vazio-busca hidden><p>Nenhum resultado para a busca.</p></li>
+            </ul>
+            {% include "components/pagination.html" with pagina=pagina nome="candidatura" nome_plural="candidaturas" aba_atual="recebidas" %}
+            {% endwith %}
+        </section>
+    </div>
+
+    <aside class="detail-aside activity-aside" aria-label="Atalhos e orientações">
+        <a class="button button--primary button--block" href="{{ url_criar }}">{% include "components/icon.html" with name="adicionar" %}Criar nova oportunidade</a>
+
+        <section class="panel" aria-labelledby="titulo-modalidades">
+            <h2 class="panel-title" id="titulo-modalidades">Modalidades</h2>
+            <ul class="type-list">
+                <li>{% include "components/icon.html" with name="maleta" %}<span><strong>Divulgação</strong>Compartilhe uma oportunidade existente, com link para participar.</span></li>
+                <li>{% include "components/icon.html" with name="pessoas" %}<span><strong>Recrutamento</strong>Informe as vagas e escolha quem entra na equipe.</span></li>
+            </ul>
+        </section>
+
+        <section class="panel" aria-labelledby="titulo-regras">
+            <h2 class="panel-title tips-title" id="titulo-regras">{% include "components/icon.html" with name="info" %}Regras de publicação</h2>
+            <ul class="tips-list">
+                <li>{% include "components/icon.html" with name="visto" %}Publique apenas oportunidades reais.</li>
+                <li>{% include "components/icon.html" with name="visto" %}Use uma descrição clara e objetiva.</li>
+                <li>{% include "components/icon.html" with name="visto" %}Informe requisitos e forma de participação.</li>
+            </ul>
+        </section>
+    </aside>
+</div>
+
+{% include "components/owner_modals.html" %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/atividade.js' %}" defer></script>
+{% endblock %}

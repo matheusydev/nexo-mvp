@@ -1,0 +1,10 @@
+{% with variant=variant|default:"secondary" %}
+    {% if href and not disabled and not loading %}
+        <a class="button button--{{ variant }}" href="{{ href }}">{{ label }}</a>
+    {% else %}
+        <button class="button button--{{ variant }}" type="{{ button_type|default:'button' }}"
+                {% if button_value %}value="{{ button_value }}"{% endif %}
+                {% if disabled or loading %}disabled{% endif %}
+                {% if loading %}aria-busy="true"{% endif %}>{{ label }}</button>
+    {% endif %}
+{% endwith %}

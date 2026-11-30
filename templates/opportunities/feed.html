@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Início | Nexo{% endblock %}
+
+{% block conteudo %}
+{% url 'opportunities:list' as url_oportunidades %}
+{% url 'opportunities:create' as url_criar %}
+{% url 'applications:activity' as url_atividade %}
+{% url 'accounts:profile' as url_perfil %}
+<div class="feed">
+    <div class="feed-main">
+        {# Atalho para Criar oportunidade: o MVP não tem publicação livre. #}
+        <section class="composer" aria-label="Publicar">
+            <div class="composer-top">
+                <span class="avatar avatar--lg" aria-hidden="true">{{ usuario.iniciais }}</span>
+                <a class="composer-field" href="{{ url_criar|default:'#' }}">Compartilhe uma oportunidade ou necessidade...</a>
+            </div>
+            <div class="composer-actions">
+                <a class="composer-action" href="{{ url_criar|default:'#' }}?tipo=divulgacao">{% include "components/icon.html" with name="maleta" %}Divulgar oportunidade</a>
+                <a class="composer-action" href="{{ url_criar|default:'#' }}?tipo=recrutamento">{% include "components/icon.html" with name="pessoas" %}Recrutar colaboradores</a>
+            </div>
+        </section>
+
+        <div class="feed-head">
+            <h1 class="feed-title">Oportunidades recentes</h1>
+            <form method="get" action="{{ url_oportunidades }}" class="select-wrap">
+                <label class="visually-hidden" for="filtro-categoria">Categoria</label>
+                <select class="select" id="filtro-categoria" name="categoria">
+                    <option value="">Todas as categorias</option>
+                    {% for categoria in categorias %}
+                        <option value="{{ categoria.slug }}"{% if categoria.slug == categoria_atual %} selected{% endif %}>{{ categoria.nome }}</option>
+                    {% endfor %}
+                </select>
+                {% if busca %}<input type="hidden" name="q" value="{{ busca }}">{% endif %}
+                {% include "components/icon.html" with name="seta-baixo" class="select-caret" %}
+                <noscript><button class="button" type="submit">Filtrar</button></noscript>
+            </form>
+        </div>
+
+        <div class="feed-list" id="lista-oportunidades">
+            {% for oportunidade in oportunidades %}
+                {% include "components/opportunity_card.html" with opportunity=oportunidade %}
+            {% empty %}
+                <div class="empty-state">
+                    {% include "components/icon.html" with name="oportunidades" class="empty-state-icon" %}
+                    <p>Nenhuma oportunidade encontrada.</p>
+                    {% if busca or categoria_atual %}<a class="button" href="{{ url_oportunidades }}">Limpar filtros</a>{% endif %}
+                </div>
+            {% endfor %}
+            <div class="empty-state" id="vazio-busca" hidden>
+                {% include "components/icon.html" with name="busca" class="empty-state-icon" %}
+                <p>Nenhuma oportunidade corresponde à busca.</p>
+            </div>
+        </div>
+    </div>
+
+    <aside class="feed-aside" aria-label="Resumo">
+        <a class="panel profile-progress" href="{{ url_perfil|default:'#' }}">
+            <span class="profile-progress-icon">{% include "components/icon.html" with name="raio" %}</span>
+            <span class="profile-progress-text">
+                <strong>Complete seu perfil</strong>
+                <span>Aumente suas chances de ser encontrado em oportunidades.</span>
+            </span>
+            {% include "components/icon.html" with name="chevron-direita" class="profile-progress-chevron" %}
+            <span class="progress" role="progressbar" aria-label="Perfil completo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ usuario.perfil_progresso }}">
+                <span class="progress-bar" style="width: {{ usuario.perfil_progresso }}%"></span>
+            </span>
+            <span class="progress-value">{{ usuario.perfil_progresso }}%</span>
+        </a>
+
+        <section class="panel" aria-labelledby="titulo-atividade">
+            <h2 class="panel-title" id="titulo-atividade">Minha atividade</h2>
+            <ul class="activity-list">
+                {% for item in atividades %}
+                    <li class="activity-item">
+                        <span class="activity-icon activity-icon--{{ item.tipo }}">
+                            {% if item.tipo == 'aceita' %}{% include "components/icon.html" with name="check" %}{% elif item.tipo == 'recusada' %}{% include "components/icon.html" with name="x" %}{% else %}{% include "components/icon.html" with name="documento" %}{% endif %}
+                        </span>
+                        <span class="activity-text">
+                            <strong>{{ item.titulo }}</strong>
+                            <span>{{ item.detalhe }}</span>
+                        </span>
+                        <time class="activity-time" datetime="{{ item.quando|date:'c' }}">há {{ item.quando|timesince }}</time>
+                    </li>
+                {% empty %}
+                    <li class="activity-empty">Você ainda não tem candidaturas.</li>
+                {% endfor %}
+            </ul>
+            <a class="link-accent" href="{{ url_atividade|default:'#' }}">Ver toda a atividade {% include "components/icon.html" with name="seta-direita" %}</a>
+        </section>
+    </aside>
+</div>
+
+{% include "components/report_modal.html" %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/feed.js' %}" defer></script>
+{% endblock %}

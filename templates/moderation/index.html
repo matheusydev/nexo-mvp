@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Administração | Nexo{% endblock %}
+
+{% block conteudo %}
+{% url 'moderation:index' as url_admin %}
+<header class="page-head">
+    <h1 class="page-title">Administração</h1>
+    <p class="page-subtitle">Gerencie usuários, oportunidades e denúncias da plataforma.</p>
+</header>
+
+<ul class="stats" aria-label="Resumo">
+    <li class="stat">
+        <span class="stat-icon">{% include "components/icon.html" with name="pessoas" %}</span>
+        <span class="stat-text"><span>Usuários</span><strong>{{ totais.usuarios }}</strong></span>
+        {% if totais.suspensos %}<span class="badge">{{ totais.suspensos }} suspenso{{ totais.suspensos|pluralize }}</span>{% endif %}
+    </li>
+    <li class="stat">
+        <span class="stat-icon">{% include "components/icon.html" with name="maleta" %}</span>
+        <span class="stat-text"><span>Oportunidades</span><strong>{{ totais.oportunidades }}</strong></span>
+        <span class="badge">{{ totais.abertas }} aberta{{ totais.abertas|pluralize }}</span>
+    </li>
+    <li class="stat">
+        <span class="stat-icon">{% include "components/icon.html" with name="bandeira" %}</span>
+        <span class="stat-text"><span>Denúncias</span><strong>{{ totais.denuncias }}</strong></span>
+        {% if totais.pendentes %}<span class="badge badge--open">{{ totais.pendentes }} pendente{{ totais.pendentes|pluralize }}</span>{% endif %}
+    </li>
+</ul>
+
+<div class="tabs tabs--start" role="tablist" aria-label="Seções da administração">
+    <a class="tab" role="tab" id="aba-usuarios" href="?aba=usuarios" aria-controls="painel-usuarios" aria-selected="{% if aba == 'usuarios' %}true{% else %}false{% endif %}">{% include "components/icon.html" with name="pessoas" %}Usuários</a>
+    <a class="tab" role="tab" id="aba-oportunidades" href="?aba=oportunidades" aria-controls="painel-oportunidades" aria-selected="{% if aba == 'oportunidades' %}true{% else %}false{% endif %}">{% include "components/icon.html" with name="maleta" %}Oportunidades</a>
+    <a class="tab" role="tab" id="aba-denuncias" href="?aba=denuncias" aria-controls="painel-denuncias" aria-selected="{% if aba == 'denuncias' %}true{% else %}false{% endif %}">{% include "components/icon.html" with name="bandeira" %}Denúncias{% if totais.pendentes %}<span class="unread-count">{{ totais.pendentes }}</span>{% endif %}</a>
+</div>
+
+{# ---------- Usuários ---------- #}
+<section class="panel admin-panel tab-panel" role="tabpanel" id="painel-usuarios" aria-labelledby="aba-usuarios"{% if aba != 'usuarios' %} hidden{% endif %}>
+    {% with pagina=paginas.usuarios %}
+    <h2 class="form-panel-title">Gerenciamento de usuários</h2>
+    <p class="form-panel-subtitle">Pesquise e suspenda contas quando necessário.</p>
+    <form class="toolbar toolbar--admin" method="get" action="{{ url_admin }}">
+        <input type="hidden" name="aba" value="usuarios">
+        <div class="toolbar-search">
+            <label class="visually-hidden" for="busca-usuarios">Buscar usuários</label>
+            {% include "components/icon.html" with name="busca" class="site-search-icon" %}
+            <input class="site-search-input" type="search" id="busca-usuarios" placeholder="Buscar por nome ou e-mail..." data-filtra="#tabela-usuarios" autocomplete="off">
+        </div>
+        <div class="select-wrap">
+            <label class="visually-hidden" for="tipo-usuarios">Tipo</label>
+            <select class="select select--field" id="tipo-usuarios" name="tipo" data-auto-envio>
+                <option value="">Todos os tipos</option>
+                <option value="usuario"{% if aba == 'usuarios' and tipo == 'usuario' %} selected{% endif %}>Usuário</option>
+                <option value="admin"{% if aba == 'usuarios' and tipo == 'admin' %} selected{% endif %}>Administrador</option>
+            </select>
+            {% include "components/icon.html" with name="seta-baixo" class="select-caret" %}
+        </div>
+        <div class="select-wrap">
+            <label class="visually-hidden" for="status-usuarios">Status</label>
+            <select class="select select--field" id="status-usuarios" name="status" data-auto-envio>
+                <option value="">Todos os status</option>
+                <option value="ativo"{% if aba == 'usuarios' and status == 'ativo' %} selected{% endif %}>Ativo</option>
+                <option value="suspenso"{% if aba == 'usuarios' and status == 'suspenso' %} selected{% endif %}>Suspenso</option>
+            </select>
+            {% include "components/icon.html" with name="seta-baixo" class="select-caret" %}
+        </div>
+    </form>
+
+    <table class="data-table" id="tabela-usuarios">
+        <thead><tr><th scope="col">Usuário</th><th scope="col">Tipo</th><th scope="col">Status</th><th scope="col">Cadastro</th><th scope="col"><span class="visually-hidden">Ações</span></th></tr></thead>
+        <tbody>
+            {% for u in pagina %}
+                <tr class="data-row" data-busca="{{ u.nome|lower }} {{ u.email|lower }}">
+                    <td data-label="Usuário"><span class="user-cell"><span class="avatar" aria-hidden="true">{{ u.iniciais }}</span><span><strong>{{ u.nome }}</strong><span>{{ u.email }}</span></span></span></td>
+                    <td data-label="Tipo">{% if u.tipo == 'admin' %}<span class="badge badge--icon">{% include "components/icon.html" with name="administracao" %}Administrador</span>{% else %}<span class="badge badge--icon">{% include "components/icon.html" with name="perfil" %}Usuário</span>{% endif %}</td>
+                    <td data-label="Status">{% if u.status == 'suspenso' %}<span class="badge badge--closed status-dot">Suspenso</span>{% else %}<span class="badge badge--open status-dot">Ativo</span>{% endif %}</td>
+                    <td data-label="Cadastro">{{ u.cadastro|date:"j \d\e M. \d\e Y"|lower }}</td>
+                    <td class="cell-actions">
+                        {% if u.tipo != 'admin' %}
+                        <div class="action-menu">
+                            <button class="icon-button icon-button--bordered action-menu-trigger" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Ações de {{ u.nome }}">{% include "components/icon.html" with name="mais" %}</button>
+                            <div class="dropdown dropdown--right" hidden>
+                                {% if u.perfil_url %}<a class="dropdown-item" href="{{ u.perfil_url }}">Ver perfil</a>{% endif %}
+                                {% if u.status == 'suspenso' %}
+                                    <button class="dropdown-item" type="button" data-abrir-modal="modal-reativar" data-campo-user="{{ u.id }}" data-campo-nome="{{ u.nome }}">Reativar</button>
+                                {% else %}
+                                    <button class="dropdown-item" type="button" data-abrir-modal="modal-suspender" data-campo-user="{{ u.id }}" data-campo-nome="{{ u.nome }}">Suspender</button>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5"><div class="empty-state">Nenhum usuário encontrado.</div></td></tr>
+            {% endfor %}
+            <tr data-vazio-busca hidden><td colspan="5"><div class="empty-state">Nenhum resultado para a busca.</div></td></tr>
+        </tbody>
+    </table>
+    {% include "components/pagination.html" with pagina=pagina nome="usuário" nome_plural="usuários" aba_atual="usuarios" %}
+    {% endwith %}
+</section>
+
+{# ---------- Oportunidades ---------- #}
+<section class="panel admin-panel tab-panel" role="tabpanel" id="painel-oportunidades" aria-labelledby="aba-oportunidades"{% if aba != 'oportunidades' %} hidden{% endif %}>
+    {% with pagina=paginas.oportunidades %}
+    <h2 class="form-panel-title">Gerenciamento de oportunidades</h2>
+    <p class="form-panel-subtitle">Pesquise publicações e remova as inadequadas.</p>
+    <form class="toolbar toolbar--admin" method="get" action="{{ url_admin }}">
+        <input type="hidden" name="aba" value="oportunidades">
+        <div class="toolbar-search">
+            <label class="visually-hidden" for="busca-op">Buscar oportunidades</label>
+            {% include "components/icon.html" with name="busca" class="site-search-icon" %}
+            <input class="site-search-input" type="search" id="busca-op" placeholder="Buscar por título ou autor..." data-filtra="#tabela-oportunidades" autocomplete="off">
+        </div>
+        <div class="select-wrap">
+            <label class="visually-hidden" for="tipo-op">Modalidade</label>
+            <select class="select select--field" id="tipo-op" name="tipo" data-auto-envio>
+                <option value="">Todas as modalidades</option>
+                <option value="divulgacao"{% if aba == 'oportunidades' and tipo == 'divulgacao' %} selected{% endif %}>Divulgação</option>
+                <option value="recrutamento"{% if aba == 'oportunidades' and tipo == 'recrutamento' %} selected{% endif %}>Recrutamento</option>
+            </select>
+            {% include "components/icon.html" with name="seta-baixo" class="select-caret" %}
+        </div>
+        <div class="select-wrap">
+            <label class="visually-hidden" for="status-op">Status</label>
+            <select class="select select--field" id="status-op" name="status" data-auto-envio>
+                <option value="">Todos os status</option>
+                <option value="aberta"{% if aba == 'oportunidades' and status == 'aberta' %} selected{% endif %}>Aberta</option>
+                <option value="encerrada"{% if aba == 'oportunidades' and status == 'encerrada' %} selected{% endif %}>Encerrada</option>
+            </select>
+            {% include "components/icon.html" with name="seta-baixo" class="select-caret" %}
+        </div>
+    </form>
+
+    <table class="data-table" id="tabela-oportunidades">
+        <thead><tr><th scope="col">Oportunidade</th><th scope="col">Modalidade</th><th scope="col">Status</th><th scope="col">Denúncias</th><th scope="col">Publicação</th><th scope="col"><span class="visually-hidden">Ações</span></th></tr></thead>
+        <tbody>
+            {% for o in pagina %}
+                <tr class="data-row" data-busca="{{ o.titulo|lower }} {{ o.autor.nome|lower }}">
+                    <td data-label="Oportunidade"><span class="user-cell"><span class="row-icon row-icon--sm">{% include "components/icon.html" with name=o.categoria.icone %}</span><span><strong>{{ o.titulo }}</strong><span>{{ o.autor.nome }}</span></span></span></td>
+                    <td data-label="Modalidade">{% if o.modalidade == 'recrutamento' %}Recrutamento{% else %}Divulgação{% endif %}</td>
+                    <td data-label="Status">{% if o.status == 'encerrada' %}<span class="badge badge--closed">Encerrada</span>{% else %}<span class="badge badge--open">Aberta</span>{% endif %}</td>
+                    <td data-label="Denúncias">{% if o.total_denuncias %}<a class="link-accent" href="?aba=denuncias&amp;status=todos">{{ o.total_denuncias }}</a>{% else %}0{% endif %}</td>
+                    <td data-label="Publicação">{{ o.publicado_em|date:"j \d\e M. \d\e Y"|lower }}</td>
+                    <td class="cell-actions">
+                        <div class="action-menu">
+                            <button class="icon-button icon-button--bordered action-menu-trigger" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Ações de {{ o.titulo }}">{% include "components/icon.html" with name="mais" %}</button>
+                            <div class="dropdown dropdown--right" hidden>
+                                <a class="dropdown-item" href="{{ o.get_absolute_url }}">Ver</a>
+                                <button class="dropdown-item" type="button" data-abrir-modal="modal-remover" data-oportunidade="{{ o.id }}" data-campo-nome="{{ o.titulo }}">Remover</button>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6"><div class="empty-state">Nenhuma oportunidade encontrada.</div></td></tr>
+            {% endfor %}
+            <tr data-vazio-busca hidden><td colspan="6"><div class="empty-state">Nenhum resultado para a busca.</div></td></tr>
+        </tbody>
+    </table>
+    {% include "components/pagination.html" with pagina=pagina nome="oportunidade" nome_plural="oportunidades" aba_atual="oportunidades" %}
+    {% endwith %}
+</section>
+
+{# ---------- Denúncias ---------- #}
+<section class="panel admin-panel tab-panel" role="tabpanel" id="painel-denuncias" aria-labelledby="aba-denuncias"{% if aba != 'denuncias' %} hidden{% endif %}>
+    {% with pagina=paginas.denuncias %}
+    <h2 class="form-panel-title">Análise de denúncias</h2>
+    <p class="form-panel-subtitle">Avalie as denúncias e tome a ação adequada.</p>
+    <form class="toolbar toolbar--admin toolbar--two" method="get" action="{{ url_admin }}">
+        <input type="hidden" name="aba" value="denuncias">
+        <div class="toolbar-search">
+            <label class="visually-hidden" for="busca-den">Buscar denúncias</label>
+            {% include "components/icon.html" with name="busca" class="site-search-icon" %}
+            <input class="site-search-input" type="search" id="busca-den" placeholder="Buscar por oportunidade, denunciante ou motivo..." data-filtra="#tabela-denuncias" autocomplete="off">
+        </div>
+        <div class="select-wrap">
+            <label class="visually-hidden" for="status-den">Status</label>
+            <select class="select select--field" id="status-den" name="status" data-auto-envio>
+                <option value="todos"{% if aba != 'denuncias' or status == 'todos' %} selected{% endif %}>Todos os status</option>
+                <option value="pendente"{% if aba == 'denuncias' and status == 'pendente' %} selected{% endif %}>Pendente</option>
+                <option value="resolvida"{% if aba == 'denuncias' and status == 'resolvida' %} selected{% endif %}>Resolvida</option>
+            </select>
+            {% include "components/icon.html" with name="seta-baixo" class="select-caret" %}
+        </div>
+    </form>
+
+    <table class="data-table" id="tabela-denuncias">
+        <thead><tr><th scope="col">Oportunidade</th><th scope="col">Motivo</th><th scope="col">Status</th><th scope="col">Data</th><th scope="col"><span class="visually-hidden">Ações</span></th></tr></thead>
+        <tbody>
+            {% for d in pagina %}
+                <tr class="data-row" data-busca="{{ d.oportunidade.titulo|lower }} {{ d.denunciante|lower }} {{ d.motivo|lower }}">
+                    <td data-label="Oportunidade"><span class="user-cell"><span class="row-icon row-icon--sm">{% include "components/icon.html" with name="bandeira" %}</span><span><strong>{{ d.oportunidade.titulo }}</strong><span>Denunciada por {{ d.denunciante }}</span></span></span></td>
+                    <td data-label="Motivo" class="cell-wrap">{{ d.motivo }}</td>
+                    <td data-label="Status">{% if d.status == 'pendente' %}<span class="badge badge--open">Pendente</span>{% else %}<span class="badge badge--closed">Resolvida</span>{% endif %}</td>
+                    <td data-label="Data">{{ d.data|date:"j \d\e M. \d\e Y"|lower }}</td>
+                    <td class="cell-actions">
+                        <div class="action-menu">
+                            <button class="icon-button icon-button--bordered action-menu-trigger" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Ações da denúncia">{% include "components/icon.html" with name="mais" %}</button>
+                            <div class="dropdown dropdown--right" hidden>
+                                <a class="dropdown-item" href="{{ d.oportunidade.url }}">Ver oportunidade</a>
+                                {% if d.status == 'pendente' %}
+                                    <button class="dropdown-item" type="button" data-abrir-modal="modal-remover" data-oportunidade="{{ d.oportunidade.id }}" data-campo-report="{{ d.id }}" data-campo-nome="{{ d.oportunidade.titulo }}">Remover publicação</button>
+                                    <button class="dropdown-item" type="button" data-abrir-modal="modal-suspender" data-campo-user="{{ d.oportunidade.autor_id }}" data-campo-report="{{ d.id }}" data-campo-nome="{{ d.oportunidade.autor }}">Suspender autor</button>
+                                    <button class="dropdown-item" type="button" data-abrir-modal="modal-descartar" data-campo-report="{{ d.id }}">Descartar denúncia</button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5"><div class="empty-state">{% if status == 'pendente' %}Nenhuma denúncia pendente.{% else %}Nenhuma denúncia encontrada.{% endif %}</div></td></tr>
+            {% endfor %}
+            <tr data-vazio-busca hidden><td colspan="5"><div class="empty-state">Nenhum resultado para a busca.</div></td></tr>
+        </tbody>
+    </table>
+    {% include "components/pagination.html" with pagina=pagina nome="denúncia" nome_plural="denúncias" aba_atual="denuncias" %}
+    {% endwith %}
+</section>
+
+{# Backend: apontar as actions para as rotas de moderação. #}
+<dialog class="modal" id="modal-suspender" aria-labelledby="modal-suspender-titulo">
+    <form method="post" action="#" class="modal-form" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="user" value=""><input type="hidden" name="report" value="">
+        <h2 id="modal-suspender-titulo">Suspender usuário</h2>
+        <p><strong data-preencher="nome"></strong> não poderá entrar na plataforma até ser reativado.</p>
+        <label class="field-label" for="id_suspend_reason">Motivo</label>
+        <textarea class="textarea" id="id_suspend_reason" name="reason" rows="3" maxlength="500" required data-erro-vazio="Informe o motivo da suspensão." aria-describedby="erros-suspend"></textarea>
+        <div class="field-errors" id="erros-suspend"></div>
+        <div class="modal-actions">
+            <button class="button" type="button" data-fechar-modal>Cancelar</button>
+            <button class="button button--primary" type="submit">Suspender</button>
+        </div>
+    </form>
+</dialog>
+<dialog class="modal" id="modal-reativar" aria-labelledby="modal-reativar-titulo">
+    <form method="post" action="#" class="modal-form">
+        {% csrf_token %}
+        <input type="hidden" name="user" value="">
+        <h2 id="modal-reativar-titulo">Reativar usuário</h2>
+        <p><strong data-preencher="nome"></strong> voltará a ter acesso à plataforma.</p>
+        <div class="modal-actions">
+            <button class="button" type="button" data-fechar-modal>Cancelar</button>
+            <button class="button button--primary" type="submit">Reativar</button>
+        </div>
+    </form>
+</dialog>
+<dialog class="modal" id="modal-remover" aria-labelledby="modal-remover-titulo">
+    <form method="post" action="#" class="modal-form" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="opportunity" value=""><input type="hidden" name="report" value="">
+        <h2 id="modal-remover-titulo">Remover publicação</h2>
+        <p>“<strong data-preencher="nome"></strong>” será removida da plataforma. Esta ação não pode ser desfeita.</p>
+        <label class="field-label" for="id_remove_reason">Motivo</label>
+        <textarea class="textarea" id="id_remove_reason" name="reason" rows="3" maxlength="500" required data-erro-vazio="Informe o motivo da remoção." aria-describedby="erros-remove"></textarea>
+        <div class="field-errors" id="erros-remove"></div>
+        <div class="modal-actions">
+            <button class="button" type="button" data-fechar-modal>Cancelar</button>
+            <button class="button button--primary" type="submit">Remover</button>
+        </div>
+    </form>
+</dialog>
+<dialog class="modal" id="modal-descartar" aria-labelledby="modal-descartar-titulo">
+    <form method="post" action="#" class="modal-form">
+        {% csrf_token %}
+        <input type="hidden" name="report" value="">
+        <h2 id="modal-descartar-titulo">Descartar denúncia</h2>
+        <p>A denúncia será marcada como resolvida sem ação sobre a publicação.</p>
+        <div class="modal-actions">
+            <button class="button" type="button" data-fechar-modal>Cancelar</button>
+            <button class="button button--primary" type="submit">Descartar</button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/admin.js' %}" defer></script>
+{% endblock %}

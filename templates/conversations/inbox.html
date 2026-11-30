@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Mensagens | Nexo{% endblock %}
+
+{% block conteudo %}
+{% url 'conversations:list' as url_mensagens %}
+<div class="chat{% if aberta_no_mobile %} is-conversation-open{% endif %}">
+    <section class="chat-list" aria-labelledby="titulo-mensagens">
+        <header class="page-head">
+            <h1 class="page-title" id="titulo-mensagens">Mensagens</h1>
+            <p class="page-subtitle">Converse diretamente com pessoas sobre as suas candidaturas e oportunidades.</p>
+        </header>
+        <div class="toolbar-search chat-search">
+            <label class="visually-hidden" for="busca-conversas">Buscar conversas</label>
+            {% include "components/icon.html" with name="busca" class="site-search-icon" %}
+            <input class="site-search-input" type="search" id="busca-conversas" placeholder="Buscar conversas..." autocomplete="off">
+        </div>
+        <ul class="conversation-list" id="lista-conversas">
+            {% for c in conversas %}
+                {% url 'conversations:detail' c.id as url_conversa %}
+                <li data-busca="{{ c.contato.nome|lower }} {{ c.oportunidade.titulo|lower }}">
+                    <a class="conversation-item{% if c.nao_lidas %} is-unread{% endif %}" href="{{ url_conversa }}"{% if conversa.id == c.id %} aria-current="true"{% endif %}>
+                        <span class="avatar avatar--md" aria-hidden="true">{{ c.contato.iniciais }}</span>
+                        <span class="conversation-text">
+                            <span class="conversation-top">
+                                <strong>{{ c.contato.nome }}</strong>
+                                <span class="conversation-time">{{ c.quando }}</span>
+                            </span>
+                            <span class="conversation-bottom">
+                                <span class="conversation-preview">{{ c.ultima_mensagem }}</span>
+                                {% if c.nao_lidas %}<span class="unread-count" aria-label="{{ c.nao_lidas }} mensage{{ c.nao_lidas|pluralize:'m não lida,ns não lidas' }}">{{ c.nao_lidas }}</span>{% endif %}
+                            </span>
+                        </span>
+                    </a>
+                </li>
+            {% empty %}
+                <li class="empty-state">
+                    {% include "components/icon.html" with name="mensagens" class="empty-state-icon" %}
+                    <p>Nenhuma conversa ainda. As conversas começam a partir de uma candidatura.</p>
+                </li>
+            {% endfor %}
+            <li class="empty-state" data-vazio-busca hidden><p>Nenhuma conversa encontrada.</p></li>
+        </ul>
+    </section>
+
+    <section class="chat-panel" aria-label="Conversa">
+        {% if conversa %}
+            {% with o=conversa.oportunidade %}
+            <header class="chat-head">
+                <a class="icon-button chat-back" href="{{ url_mensagens }}" aria-label="Voltar para conversas">{% include "components/icon.html" with name="seta-esquerda" %}</a>
+                <span class="avatar avatar--md" aria-hidden="true">{{ conversa.contato.iniciais }}</span>
+                <h2 class="chat-name">{{ conversa.contato.nome }}</h2>
+            </header>
+            <div class="chat-context">
+                <span class="row-icon">{% include "components/icon.html" with name=o.categoria.icone %}</span>
+                <div class="chat-context-text">
+                    <strong>{{ o.titulo }}</strong>
+                    <span>{{ o.autor }} • {{ o.categoria.nome }}</span>
+                </div>
+                <a class="button" href="{{ o.url }}">Ver oportunidade {% include "components/icon.html" with name="externo" %}</a>
+            </div>
+            {% endwith %}
+
+            <ol class="messages" id="mensagens" aria-live="polite">
+                {% for m in conversa.mensagens %}
+                    {% ifchanged m.dia %}<li class="messages-day"><span>{{ m.dia }}</span></li>{% endifchanged %}
+                    <li class="message{% if m.minha %} message--mine{% endif %}">
+                        {% if not m.minha %}<span class="avatar avatar--sm" aria-hidden="true">{{ conversa.contato.iniciais }}</span>{% endif %}
+                        <div class="message-bubble">
+                            <span class="visually-hidden">{% if m.minha %}Você{% else %}{{ conversa.contato.nome }}{% endif %}:</span>
+                            <p>{{ m.texto|linebreaksbr }}</p>
+                            <time datetime="{{ m.enviada_em|date:'c' }}">{{ m.enviada_em|date:"H:i" }}</time>
+                        </div>
+                    </li>
+                {% endfor %}
+            </ol>
+
+            {% if conversa.ativa %}
+                {% url 'conversations:detail' conversa.id as url_conversa_atual %}
+                <form class="composer-bar" method="post" action="{{ url_conversa_atual }}" id="form-mensagem" novalidate>
+                    {% csrf_token %}
+                    <label class="visually-hidden" for="id_body">Mensagem</label>
+                    <textarea class="composer-input" id="id_body" name="body" rows="1" maxlength="2000" required placeholder="Digite uma mensagem..."></textarea>
+                    <button class="button button--primary composer-send" type="submit" aria-label="Enviar mensagem" disabled>{% include "components/icon.html" with name="enviar" %}</button>
+                </form>
+                {{ form.body.errors }}
+            {% else %}
+                <p class="chat-closed">{% include "components/icon.html" with name="info" %}Esta conversa foi encerrada.</p>
+            {% endif %}
+        {% else %}
+            <div class="empty-state chat-empty">
+                {% include "components/icon.html" with name="mensagens" class="empty-state-icon" %}
+                <p>Selecione uma conversa para começar.</p>
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{# Backend: preencher data-atualizar-url com o endpoint de novas mensagens para ativar a consulta periódica. #}
+<script src="{% static 'js/mensagens.js' %}" data-atualizar-url="" defer></script>
+{% endblock %}

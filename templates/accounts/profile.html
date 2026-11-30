@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}{% if eh_titular %}Meu perfil{% else %}{{ perfil.nome }}{% endif %} | Nexo{% endblock %}
+
+{% block conteudo %}
+{% url 'accounts:profile_edit' as url_editar %}
+{% with p=perfil %}
+<header class="page-head page-head--actions">
+    <div>
+        <h1 class="page-title">{% if eh_titular %}Meu perfil{% else %}Perfil{% endif %}</h1>
+        {% if eh_titular %}<p class="page-subtitle">Gerencie suas informações, habilidades e disponibilidade na plataforma.</p>{% endif %}
+    </div>
+    {% if eh_titular %}<a class="button" href="{{ url_editar }}">{% include "components/icon.html" with name="lapis" %}Editar perfil</a>{% endif %}
+</header>
+
+<div class="detail">
+    <div class="profile-main">
+        <section class="panel profile-hero" aria-label="Identificação">
+            <div class="profile-cover" aria-hidden="true">
+                <svg viewBox="0 0 800 90" preserveAspectRatio="none"><path d="M0 70C160 20 300 10 420 40S640 95 800 30V0H0Z" fill="currentColor" opacity=".18"/><path d="M0 70C160 20 300 10 420 40S640 95 800 30" fill="none" stroke="currentColor" stroke-opacity=".5"/></svg>
+            </div>
+            <div class="profile-identity">
+                <div class="profile-photo">
+                    {% if p.foto %}<img src="{{ p.foto }}" alt="" width="152" height="152">{% else %}<span class="avatar profile-avatar" aria-hidden="true">{{ p.iniciais }}</span>{% endif %}
+                    {% if eh_titular %}<a class="profile-photo-edit" href="{{ url_editar }}#id_photo" aria-label="Alterar foto">{% include "components/icon.html" with name="lapis" %}</a>{% endif %}
+                </div>
+                <div class="profile-names">
+                    <h2 class="profile-name">{{ p.nome }}</h2>
+                    {% if p.area %}<p class="profile-area">{{ p.area }}</p>{% endif %}
+                    {% if p.local %}<p class="profile-location">{% include "components/icon.html" with name="local" %}{{ p.local }}</p>{% endif %}
+                </div>
+                {% if p.portfolio %}
+                    <a class="button profile-portfolio" href="{{ p.portfolio }}" target="_blank" rel="noopener noreferrer">{% include "components/icon.html" with name="externo" %}Ver portfólio</a>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="panel profile-section" aria-labelledby="titulo-sobre">
+            <h2 class="panel-title" id="titulo-sobre">{% include "components/icon.html" with name="perfil" %}Sobre mim</h2>
+            {% if p.sobre %}<p class="profile-text">{{ p.sobre }}</p>{% else %}<p class="profile-empty">Nenhuma apresentação informada.</p>{% endif %}
+            <dl class="profile-facts">
+                {% if p.interesses %}
+                    <div><dt>{% include "components/icon.html" with name="maleta" %}Interesse em:</dt><dd><ul class="chips chips--compact">{% for c in p.interesses %}<li class="chip">{{ c.nome }}</li>{% endfor %}</ul></dd></div>
+                {% endif %}
+                {% if p.disponibilidade_rotulo or p.formato_rotulo %}
+                    <div><dt>{% include "components/icon.html" with name="relogio" %}Disponibilidade:</dt><dd><span class="chip chip--categoria">{{ p.disponibilidade_rotulo }}{% if p.disponibilidade_rotulo and p.formato_rotulo %} · {% endif %}{{ p.formato_rotulo }}</span></dd></div>
+                {% endif %}
+            </dl>
+        </section>
+
+        <section class="panel profile-section" aria-labelledby="titulo-habilidades">
+            <h2 class="panel-title" id="titulo-habilidades">{% include "components/icon.html" with name="hackathon" %}Habilidades</h2>
+            {% if p.habilidades %}
+                <ul class="chips chips--compact">{% for h in p.habilidades %}<li class="chip">{{ h }}</li>{% endfor %}</ul>
+            {% else %}<p class="profile-empty">Nenhuma habilidade informada.</p>{% endif %}
+        </section>
+
+        <section class="panel profile-section" aria-labelledby="titulo-experiencias">
+            <h2 class="panel-title" id="titulo-experiencias">{% include "components/icon.html" with name="maleta" %}Experiências e projetos</h2>
+            {% if p.experiencias %}<p class="profile-text">{{ p.experiencias|linebreaksbr }}</p>{% else %}<p class="profile-empty">Nenhuma experiência informada.</p>{% endif %}
+        </section>
+
+        <section class="panel profile-section" aria-labelledby="titulo-formacao">
+            <h2 class="panel-title" id="titulo-formacao">{% include "components/icon.html" with name="estagio" %}Formação</h2>
+            {% if p.formacao %}<p class="profile-text">{{ p.formacao|linebreaksbr }}</p>{% else %}<p class="profile-empty">Nenhuma formação informada.</p>{% endif %}
+        </section>
+
+        <section class="panel profile-section" aria-labelledby="titulo-certificacoes">
+            <h2 class="panel-title" id="titulo-certificacoes">{% include "components/icon.html" with name="certificado" %}Certificações</h2>
+            {% if p.certificacoes %}<p class="profile-text">{{ p.certificacoes|linebreaksbr }}</p>{% else %}<p class="profile-empty">Nenhuma certificação informada.</p>{% endif %}
+        </section>
+    </div>
+
+    <aside class="detail-aside" aria-label="Resumo do perfil">
+        {% if eh_titular %}
+            <section class="panel" aria-labelledby="titulo-completo">
+                <div class="completeness">
+                    <span class="ring" style="--p: {{ p.completude_pct }}" role="img" aria-label="Perfil {{ p.completude_pct }}% completo"><span>{{ p.completude_pct }}%</span></span>
+                    <div>
+                        <h2 class="panel-title" id="titulo-completo">Perfil completo</h2>
+                        <p class="completeness-text">Complete seu perfil para aumentar suas chances em oportunidades.</p>
+                    </div>
+                </div>
+                <ul class="check-list">
+                    {% for item in p.completude %}
+                        <li class="{% if item.ok %}is-done{% endif %}">
+                            {% if item.ok %}{% include "components/icon.html" with name="check" %}{% else %}{% include "components/icon.html" with name="circulo" %}{% endif %}
+                            <span>{{ item.rotulo }}<span class="visually-hidden">{% if item.ok %} (preenchido){% else %} (pendente){% endif %}</span></span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endif %}
+
+        <section class="panel" aria-labelledby="titulo-contato">
+            <h2 class="panel-title tips-title" id="titulo-contato">{% include "components/icon.html" with name="link" %}Contato e links</h2>
+            <ul class="link-list">
+                {% if p.email and p.mostrar_email or p.email and eh_titular %}
+                    <li>{% include "components/icon.html" with name="email" %}<a href="mailto:{{ p.email }}">{{ p.email }}</a>{% if eh_titular and not p.mostrar_email %}<span class="link-note">só você vê</span>{% endif %}</li>
+                {% endif %}
+                {% if p.linkedin %}<li>{% include "components/icon.html" with name="link" %}<a href="{{ p.linkedin }}" target="_blank" rel="noopener noreferrer">{{ p.linkedin|cut:"https://"|cut:"http://" }}</a>{% include "components/icon.html" with name="externo" class="link-ext" %}</li>{% endif %}
+                {% if p.github %}<li>{% include "components/icon.html" with name="link" %}<a href="{{ p.github }}" target="_blank" rel="noopener noreferrer">{{ p.github|cut:"https://"|cut:"http://" }}</a>{% include "components/icon.html" with name="externo" class="link-ext" %}</li>{% endif %}
+                {% if p.portfolio %}<li>{% include "components/icon.html" with name="link" %}<a href="{{ p.portfolio }}" target="_blank" rel="noopener noreferrer">{{ p.portfolio|cut:"https://"|cut:"http://" }}</a>{% include "components/icon.html" with name="externo" class="link-ext" %}</li>{% endif %}
+                {% if not p.linkedin and not p.github and not p.portfolio and not p.mostrar_email and not eh_titular %}
+                    <li class="profile-empty">Nenhum contato público.</li>
+                {% endif %}
+            </ul>
+        </section>
+    </aside>
+</div>
+{% endwith %}
+{% endblock %}

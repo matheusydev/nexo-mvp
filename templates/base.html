@@ -1,0 +1,25 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block titulo %}Nexo{% endblock %}</title>
+    <link rel="icon" type="image/png" href="{% static 'img/simbolo_nexo.png' %}">
+    <link rel="stylesheet" href="{% static 'css/nexo.css' %}">
+</head>
+<body>
+    {% block layout %}
+        <a class="skip-link" href="#conteudo-principal">Ir para o conteúdo</a>
+        {% include "components/header.html" %}
+        <div class="site-layout">
+            {% include "components/sidebar.html" %}
+            <main class="site-content" id="conteudo-principal">
+                {% block conteudo %}{% endblock %}
+            </main>
+        </div>
+        <script src="{% static 'js/base.js' %}" defer></script>
+    {% endblock %}
+    {% block scripts %}{% endblock %}
+</body>
+</html>

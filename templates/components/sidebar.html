@@ -1,0 +1,65 @@
+{# Backend: remover preview_staff (usado só com mocks) e manter apenas user.is_staff. #}
+{% url 'inicio' as inicio %}
+{% url 'opportunities:list' as oportunidades %}
+{% url 'applications:activity' as atividade %}
+{% url 'conversations:list' as mensagens %}
+{% url 'accounts:profile' as perfil %}
+{% if user.is_staff or preview_staff %}
+    {% url 'moderation:index' as administracao %}
+    {% if not administracao %}{% url 'admin:index' as administracao %}{% endif %}
+{% endif %}
+{% with current=request.resolver_match.view_name %}
+<nav class="site-sidebar" id="menu-principal" aria-label="Menu principal">
+    <ul class="site-menu">
+        <li><a class="site-menu-item" href="{{ inicio }}"{% if current == 'inicio' %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="inicio" %}Início</a></li>
+        <li>
+            {% if oportunidades %}
+                <a class="site-menu-item" href="{{ oportunidades }}"{% if 'opportunities:' in current %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="oportunidades" %}Oportunidades</a>
+            {% else %}
+                <span class="site-menu-item" aria-disabled="true">{% include "components/icon.html" with name="oportunidades" %}Oportunidades</span>
+            {% endif %}
+        </li>
+        <li>
+            {% if atividade %}
+                <a class="site-menu-item" href="{{ atividade }}"{% if current == 'applications:activity' %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="atividade" %}Minha atividade</a>
+            {% else %}
+                <span class="site-menu-item" aria-disabled="true">{% include "components/icon.html" with name="atividade" %}Minha atividade</span>
+            {% endif %}
+        </li>
+        <li>
+            {% if mensagens %}
+                <a class="site-menu-item" href="{{ mensagens }}"{% if 'conversations:' in current %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="mensagens" %}Mensagens</a>
+            {% else %}
+                <span class="site-menu-item" aria-disabled="true">{% include "components/icon.html" with name="mensagens" %}Mensagens</span>
+            {% endif %}
+        </li>
+        <li>
+            {% if perfil %}
+                <a class="site-menu-item" href="{{ perfil }}"{% if current == 'accounts:profile' or current == 'accounts:profile_edit' %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="perfil" %}Perfil</a>
+            {% else %}
+                <span class="site-menu-item" aria-disabled="true">{% include "components/icon.html" with name="perfil" %}Perfil</span>
+            {% endif %}
+        </li>
+        {% if user.is_staff or preview_staff %}
+            <li>
+                {% if administracao %}
+                    <a class="site-menu-item" href="{{ administracao }}"{% if current == 'moderation:index' or current == 'admin:index' %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="administracao" %}Administração</a>
+                {% else %}
+                    <span class="site-menu-item" aria-disabled="true">{% include "components/icon.html" with name="administracao" %}Administração</span>
+                {% endif %}
+            </li>
+        {% endif %}
+    </ul>
+    {% if categorias %}
+        <div class="site-categories">
+            <h2 class="site-categories-title" id="titulo-categorias">Categorias</h2>
+            <ul class="site-menu" aria-labelledby="titulo-categorias">
+                {% for categoria in categorias %}
+                    <li><a class="site-menu-item site-menu-item--categoria" href="{{ oportunidades }}?categoria={{ categoria.slug }}"{% if categoria_atual == categoria.slug %} aria-current="true"{% endif %}>{% include "components/icon.html" with name=categoria.icone %}{{ categoria.nome }}</a></li>
+                {% endfor %}
+                <li><a class="site-menu-item site-menu-item--categoria" href="{{ oportunidades }}">{% include "components/icon.html" with name="mais" %}Ver todas</a></li>
+            </ul>
+        </div>
+    {% endif %}
+</nav>
+{% endwith %}
