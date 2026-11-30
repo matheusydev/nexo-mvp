@@ -1,7 +1,7 @@
 <dialog class="modal" id="modal-denuncia" aria-labelledby="modal-denuncia-titulo">
-    {# Backend: apontar action para a rota de denúncia (moderation). #}
-    <form method="post" action="#" class="modal-form" novalidate>
+    <form method="post" action="{% url 'moderation:report' %}" class="modal-form" novalidate>
         {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
         <h2 id="modal-denuncia-titulo">Denunciar oportunidade</h2>
         <input type="hidden" name="opportunity" value="">
         <label class="field-label" for="id_reason">Motivo da denúncia</label>

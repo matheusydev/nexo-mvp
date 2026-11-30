@@ -9,4 +9,6 @@ urlpatterns = [
     path("nova/", views.create, name="create"),
     path("<int:pk>/", views.detail, name="detail"),
     path("<int:pk>/editar/", views.edit, name="edit"),
+    path("encerrar/", views.close, name="close"),
+    path("excluir/", views.delete, name="delete"),
 ]

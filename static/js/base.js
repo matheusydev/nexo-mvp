@@ -57,11 +57,19 @@
             var form = modal.querySelector("form");
             if (form) {
                 form.reset();
+                // reset() não desfaz valores de campos ocultos preenchidos em aberturas anteriores
+                // (ex.: a denúncia de "Suspender autor" vazando para "Suspender" na aba Usuários).
+                form.querySelectorAll('input[type="hidden"]').forEach(function (campo) {
+                    if (!("padrao" in campo.dataset)) campo.dataset.padrao = campo.value;
+                    campo.value = campo.dataset.padrao;
+                });
                 form.querySelectorAll(".field-errors").forEach(function (e) { e.textContent = ""; });
                 form.querySelectorAll("[aria-invalid]").forEach(function (e) { e.removeAttribute("aria-invalid"); });
                 if (abrir.dataset.oportunidade && form.elements.opportunity) {
                     form.elements.opportunity.value = abrir.dataset.oportunidade;
                 }
+                // As abas trocam a URL no cliente; "next" volta para a aba que está aberta agora.
+                if (form.elements.next) form.elements.next.value = location.pathname + location.search;
                 // data-campo-<nome>="valor" preenche o campo oculto <nome>.
                 Object.keys(abrir.dataset).forEach(function (chave) {
                     if (chave.indexOf("campo") !== 0) return;

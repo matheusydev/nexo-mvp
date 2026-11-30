@@ -1,13 +1,15 @@
 from datetime import timedelta
 
+from django.core.exceptions import PermissionDenied
+from django.db.models import Count, F, OuterRef, Q, Subquery
+from django.db.models.functions import Coalesce
 from django.http import Http404
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.dateformat import format as formatar
 
-from opportunities import mocks as op_mocks
-
-from . import mocks
+from .forms import MessageForm
+from .models import Conversation, Message
 
 
 def _rotulo_dia(momento):
@@ -29,28 +31,54 @@ def _rotulo_lista(momento):
     return formatar(timezone.localtime(momento), "j \\d\\e M").lower() + "."
 
 
-def _preparar(conversa):
-    for mensagem in conversa["mensagens"]:
-        mensagem["dia"] = _rotulo_dia(mensagem["enviada_em"])
-    ultima = conversa["mensagens"][-1]
-    conversa["ultima_mensagem"] = ultima["texto"]
-    conversa["quando"] = _rotulo_lista(ultima["enviada_em"])
-    return conversa
+def _do_usuario(user):
+    return Conversation.objects.of_user(user).select_related(
+        "application__user", "application__opportunity__author"
+    )
 
 
-def _render(request, atual):
-    # Backend: Conversation.filter(participante=request.user), ordenadas pela última mensagem;
-    # nao_lidas por usuário; ativa = candidatura aceita/pendente e oportunidade aberta.
-    lista = [_preparar(c) for c in mocks.conversas()]
-    conversa = next((c for c in lista if c["id"] == atual), None) if atual else (lista[0] if lista else None)
-    if atual and conversa is None:
-        raise Http404
+def _lista(user):
+    """Conversas do usuário, da última mensagem mais recente para a mais antiga."""
+    ultima = Message.objects.filter(conversation=OuterRef("pk")).order_by("-created_at", "-id")
+    conversas = list(_do_usuario(user).annotate(
+        ultima_mensagem=Subquery(ultima.values("body")[:1]),
+        ultima_em=Coalesce(Subquery(ultima.values("created_at")[:1]), F("created_at")),
+        nao_lidas=Count("messages", filter=Q(messages__read_at__isnull=True) & ~Q(messages__sender=user)),
+    ).order_by("-ultima_em", "-id"))
+    for c in conversas:
+        c.contato = c.other_participant(user)
+        c.quando = _rotulo_lista(c.ultima_em)
+    return conversas
+
+
+def _mensagens(conversa, user):
+    """Marca como lidas as recebidas (o usuário está vendo a conversa) e prepara a lista para o template."""
+    conversa.messages.filter(read_at__isnull=True).exclude(sender=user).update(read_at=timezone.now())
+    mensagens = list(conversa.messages.all())
+    for m in mensagens:
+        m.minha = m.sender_id == user.pk
+        m.dia = _rotulo_dia(m.created_at)
+    return mensagens
+
+
+def _render(request, pk, form=None, status=200):
+    conversas = _lista(request.user)
+    if pk is None:
+        # Sem conversa escolhida, abre a mais recente (como no mockup).
+        conversa = conversas[0] if conversas else None
+    else:
+        conversa = next((c for c in conversas if c.pk == pk), None)
+        if conversa is None:
+            raise Http404
+    if conversa is not None:
+        conversa.mensagens = _mensagens(conversa, request.user)
+        conversa.nao_lidas = 0
     return render(request, "conversations/inbox.html", {
-        "conversas": lista,
+        "conversas": conversas,
         "conversa": conversa,
-        "aberta_no_mobile": bool(atual),
-        "usuario": op_mocks.USUARIO,
-    })
+        "form": form,
+        "aberta_no_mobile": pk is not None,
+    }, status=status)
 
 
 def inbox(request):
@@ -58,6 +86,24 @@ def inbox(request):
 
 
 def detail(request, pk):
-    # Backend: em POST, validar `body`, criar Message e redirecionar (PRG);
-    # marcar como lidas as mensagens recebidas ao abrir.
-    return _render(request, pk)
+    if request.method != "POST":
+        return _render(request, pk)
+    conversa = get_object_or_404(_do_usuario(request.user), pk=pk)
+    if not conversa.is_active:
+        raise PermissionDenied
+    form = MessageForm(request.POST)
+    if not form.is_valid():
+        return _render(request, pk, form, status=400)
+    form.instance.conversation = conversa
+    form.instance.sender = request.user
+    form.save()
+    return redirect("conversations:detail", pk=conversa.pk)
+
+
+def messages(request, pk):
+    """Consulta periódica do mensagens.js: devolve só os <li> da conversa."""
+    conversa = get_object_or_404(_do_usuario(request.user), pk=pk)
+    return render(request, "conversations/_mensagens.html", {
+        "mensagens": _mensagens(conversa, request.user),
+        "contato": conversa.other_participant(request.user),
+    })

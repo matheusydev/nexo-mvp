@@ -1,9 +1,9 @@
 {# Modais do autor. O botão que abre informa data-oportunidade="<id>". #}
 <dialog class="modal" id="modal-encerrar" aria-labelledby="modal-encerrar-titulo">
-    {# Backend: apontar action para a rota de encerramento (opportunities). #}
-    <form method="post" action="#" class="modal-form">
+    <form method="post" action="{% url 'opportunities:close' %}" class="modal-form">
         {% csrf_token %}
         <input type="hidden" name="opportunity" value="">
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
         <h2 id="modal-encerrar-titulo">Encerrar oportunidade</h2>
         <p>A publicação deixará de receber candidaturas. Esta ação não pode ser desfeita.</p>
         <div class="modal-actions">
@@ -13,8 +13,7 @@
     </form>
 </dialog>
 <dialog class="modal" id="modal-excluir" aria-labelledby="modal-excluir-titulo">
-    {# Backend: apontar action para a rota de exclusão (opportunities). #}
-    <form method="post" action="#" class="modal-form">
+    <form method="post" action="{% url 'opportunities:delete' %}" class="modal-form">
         {% csrf_token %}
         <input type="hidden" name="opportunity" value="">
         <h2 id="modal-excluir-titulo">Excluir oportunidade</h2>
