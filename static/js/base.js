@@ -46,4 +46,44 @@
             busca.focus();
         }
     });
+
+    // Modais: [data-abrir-modal="id"] abre; [data-fechar-modal] fecha.
+    // data-oportunidade preenche o campo oculto "opportunity" do formulário.
+    document.addEventListener("click", function (evento) {
+        var abrir = evento.target.closest("[data-abrir-modal]");
+        if (abrir) {
+            var modal = document.getElementById(abrir.dataset.abrirModal);
+            if (!modal) return;
+            var form = modal.querySelector("form");
+            if (form) {
+                form.reset();
+                form.querySelectorAll(".field-errors").forEach(function (e) { e.textContent = ""; });
+                form.querySelectorAll("[aria-invalid]").forEach(function (e) { e.removeAttribute("aria-invalid"); });
+                if (abrir.dataset.oportunidade && form.elements.opportunity) {
+                    form.elements.opportunity.value = abrir.dataset.oportunidade;
+                }
+            }
+            fecharTodos();
+            modal.showModal();
+            var foco = modal.querySelector("textarea, input:not([type=hidden])");
+            if (foco) foco.focus();
+            return;
+        }
+        var fechar = evento.target.closest("[data-fechar-modal]");
+        if (fechar) fechar.closest("dialog").close();
+    });
+
+    // Validação básica: campos com data-erro-vazio não podem ficar vazios.
+    document.querySelectorAll("dialog form").forEach(function (form) {
+        form.addEventListener("submit", function (evento) {
+            form.querySelectorAll("[data-erro-vazio]").forEach(function (campo) {
+                if (campo.value.trim()) return;
+                evento.preventDefault();
+                campo.setAttribute("aria-invalid", "true");
+                var erros = document.getElementById(campo.getAttribute("aria-describedby"));
+                if (erros) erros.textContent = campo.dataset.erroVazio;
+                campo.focus();
+            });
+        });
+    });
 })();

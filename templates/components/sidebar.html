@@ -13,7 +13,7 @@
         <li><a class="site-menu-item" href="{{ inicio }}"{% if current == 'inicio' %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="inicio" %}Início</a></li>
         <li>
             {% if oportunidades %}
-                <a class="site-menu-item" href="{{ oportunidades }}"{% if current == 'opportunities:list' %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="oportunidades" %}Oportunidades</a>
+                <a class="site-menu-item" href="{{ oportunidades }}"{% if current == 'opportunities:list' or current == 'opportunities:detail' %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="oportunidades" %}Oportunidades</a>
             {% else %}
                 <span class="site-menu-item" aria-disabled="true">{% include "components/icon.html" with name="oportunidades" %}Oportunidades</span>
             {% endif %}

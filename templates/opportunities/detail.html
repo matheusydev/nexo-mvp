@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}{{ oportunidade.titulo }} | Nexo{% endblock %}
+
+{% block conteudo %}
+{% url 'opportunities:list' as url_oportunidades %}
+{% url 'opportunities:edit' oportunidade.id as url_editar %}
+{% with o=oportunidade %}
+<a class="back-link" href="{{ url_oportunidades }}">{% include "components/icon.html" with name="seta-esquerda" %}Voltar para oportunidades</a>
+
+<div class="detail">
+    <article class="panel detail-main{% if o.status == 'encerrada' %} is-closed{% endif %}">
+        <header class="detail-head">
+            <span class="avatar avatar--lg" aria-hidden="true">{{ o.autor.iniciais }}</span>
+            <div class="opportunity-card-author">
+                <span class="opportunity-card-author-name">{{ o.autor.nome }}</span>
+                <time datetime="{{ o.publicado_em|date:'c' }}">Publicado há {{ o.publicado_em|timesince }}</time>
+            </div>
+            <div class="detail-actions">
+                {% if eh_autor %}
+                    <a class="button" href="{{ url_editar|default:'#' }}">Editar</a>
+                    {% if o.status != 'encerrada' %}
+                        <button class="button" type="button" data-abrir-modal="modal-encerrar">Encerrar</button>
+                    {% endif %}
+                    <button class="button" type="button" data-abrir-modal="modal-excluir">Excluir</button>
+                {% else %}
+                    <div class="action-menu">
+                        <button class="icon-button icon-button--bordered action-menu-trigger" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Mais ações">
+                            {% include "components/icon.html" with name="mais" %}
+                        </button>
+                        <div class="dropdown dropdown--right" hidden>
+                            <button class="dropdown-item" type="button" data-abrir-modal="modal-denuncia" data-oportunidade="{{ o.id }}">Denunciar</button>
+                        </div>
+                    </div>
+                    {% if o.status == 'encerrada' %}
+                        <span class="button button--primary" aria-disabled="true">Encerrada</span>
+                    {% elif o.modalidade == 'divulgacao' %}
+                        <a class="button button--primary" href="{{ o.link }}" target="_blank" rel="noopener noreferrer">Acessar oportunidade {% include "components/icon.html" with name="externo" %}</a>
+                    {% elif ja_candidatou %}
+                        <span class="button button--primary" aria-disabled="true">{% include "components/icon.html" with name="check" %}Candidatura enviada</span>
+                    {% else %}
+                        <button class="button button--primary" type="button" data-abrir-modal="modal-candidatura">Quero participar {% include "components/icon.html" with name="externo" %}</button>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </header>
+
+        <h1 class="detail-title">{{ o.titulo }}</h1>
+        <p class="detail-lead">{{ o.descricao }}</p>
+        <ul class="chips" aria-label="Categoria e habilidades">
+            <li class="chip chip--categoria">{% include "components/icon.html" with name=o.categoria.icone %}{{ o.categoria.nome }}</li>
+            {% for habilidade in o.habilidades %}<li class="chip">{{ habilidade }}</li>{% endfor %}
+        </ul>
+
+        <div class="detail-body">
+            {% if o.sobre %}
+                <h2 class="detail-subtitle">Sobre a oportunidade</h2>
+                <p>{{ o.sobre }}</p>
+            {% endif %}
+            {% if o.atividades %}
+                <h2 class="detail-subtitle">{% if o.modalidade == 'recrutamento' %}Atividades{% else %}Requisitos{% endif %}</h2>
+                <ul class="bullet-list">
+                    {% for item in o.atividades %}<li>{{ item }}</li>{% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    </article>
+
+    <aside class="detail-aside" aria-label="Resumo da oportunidade">
+        <section class="panel" aria-labelledby="titulo-informacoes">
+            <h2 class="panel-title" id="titulo-informacoes">Informações</h2>
+            <dl class="info-list">
+                {% if o.prazo %}
+                    <div class="info-item">{% include "components/icon.html" with name="calendario" %}<dt>Inscrições até</dt><dd>{{ o.prazo|date:"j \d\e M \d\e Y"|lower }}</dd></div>
+                {% endif %}
+                {% if o.modalidade == 'recrutamento' %}
+                    <div class="info-item">{% include "components/icon.html" with name="pessoas" %}<dt>Vagas</dt><dd>{% if o.status == 'encerrada' %}Preenchidas{% else %}{{ o.vagas_abertas }} vaga{{ o.vagas_abertas|pluralize }}{% endif %}</dd></div>
+                {% endif %}
+                {% if o.formato %}
+                    <div class="info-item">{% include "components/icon.html" with name="freelance" %}<dt>Formato</dt><dd>{{ o.formato }}</dd></div>
+                {% endif %}
+                {% if o.duracao %}
+                    <div class="info-item">{% include "components/icon.html" with name="relogio" %}<dt>Duração</dt><dd>{{ o.duracao }}</dd></div>
+                {% endif %}
+                <div class="info-item">{% include "components/icon.html" with name="etiqueta" %}<dt>Modalidade</dt><dd>{% if o.modalidade == 'recrutamento' %}Recrutamento{% else %}Divulgação{% endif %}</dd></div>
+                <div class="info-item">{% include "components/icon.html" with name="bandeira" %}<dt>Situação</dt><dd>{% if o.status == 'encerrada' %}Encerrada{% else %}Aberta{% endif %}</dd></div>
+            </dl>
+        </section>
+
+        {% if o.habilidades %}
+            <section class="panel" aria-labelledby="titulo-habilidades">
+                <h2 class="panel-title" id="titulo-habilidades">Habilidades</h2>
+                <ul class="chips chips--compact">
+                    {% for habilidade in o.habilidades %}<li class="chip">{{ habilidade }}</li>{% endfor %}
+                </ul>
+            </section>
+        {% endif %}
+    </aside>
+</div>
+
+{% if eh_autor %}
+    <dialog class="modal" id="modal-encerrar" aria-labelledby="modal-encerrar-titulo">
+        {# Backend: apontar action para a rota de encerramento (opportunities). #}
+        <form method="post" action="#" class="modal-form">
+            {% csrf_token %}
+            <h2 id="modal-encerrar-titulo">Encerrar oportunidade</h2>
+            <p>A publicação deixará de receber candidaturas. Esta ação não pode ser desfeita.</p>
+            <div class="modal-actions">
+                <button class="button" type="button" data-fechar-modal>Cancelar</button>
+                <button class="button button--primary" type="submit">Encerrar</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog class="modal" id="modal-excluir" aria-labelledby="modal-excluir-titulo">
+        {# Backend: apontar action para a rota de exclusão (opportunities). #}
+        <form method="post" action="#" class="modal-form">
+            {% csrf_token %}
+            <h2 id="modal-excluir-titulo">Excluir oportunidade</h2>
+            <p>A publicação e as candidaturas vinculadas serão removidas. Esta ação não pode ser desfeita.</p>
+            <div class="modal-actions">
+                <button class="button" type="button" data-fechar-modal>Cancelar</button>
+                <button class="button button--primary" type="submit">Excluir</button>
+            </div>
+        </form>
+    </dialog>
+{% else %}
+    {% if o.modalidade == 'recrutamento' and o.status != 'encerrada' and not ja_candidatou %}
+        <dialog class="modal" id="modal-candidatura" aria-labelledby="modal-candidatura-titulo">
+            {# Backend: apontar action para a rota de candidatura (applications). #}
+            <form method="post" action="#" class="modal-form">
+                {% csrf_token %}
+                <input type="hidden" name="opportunity" value="{{ o.id }}">
+                <h2 id="modal-candidatura-titulo">Confirmar candidatura</h2>
+                <p>Você vai se candidatar a “{{ o.titulo }}”. O responsável poderá aceitar ou recusar e conversar com você.</p>
+                <div class="modal-actions">
+                    <button class="button" type="button" data-fechar-modal>Cancelar</button>
+                    <button class="button button--primary" type="submit">Confirmar</button>
+                </div>
+            </form>
+        </dialog>
+    {% endif %}
+    {% include "components/report_modal.html" %}
+{% endif %}
+{% endwith %}
+{% endblock %}
