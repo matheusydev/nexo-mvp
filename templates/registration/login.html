@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Entrar | Nexo{% endblock %}
+
+{% block layout %}
+<main class="auth" id="conteudo-principal">
+    <section class="auth-intro">
+        <a class="site-brand auth-brand" href="{% url 'inicio' %}">
+            <img src="{% static 'img/simbolo_nexo.png' %}" width="56" height="56" alt="">
+            <span>Nexo</span>
+        </a>
+        <div class="auth-copy">
+            <p class="auth-eyebrow">Plataforma de oportunidades</p>
+            <h1 class="auth-title">Conecte talentos<br> a novas <span class="text-accent">oportunidades.</span></h1>
+            <p class="auth-lead">Divulgue projetos, recrute colaboradores e participe de iniciativas em diversas áreas.</p>
+        </div>
+    </section>
+
+    <section class="auth-panel" aria-labelledby="login-titulo">
+        <h2 class="auth-panel-title" id="login-titulo">Entrar na sua conta</h2>
+        <p class="auth-panel-subtitle">Acesse a plataforma e encontre novas oportunidades.</p>
+
+        <form class="auth-form" method="post" action="{% url 'login' %}" id="login-form" novalidate>
+            {% csrf_token %}
+            {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+            <div class="field-errors" role="alert">{{ form.non_field_errors }}</div>
+
+            <div class="field">
+                <label class="visually-hidden" for="id_username">E-mail</label>
+                <div class="field-control">
+                    <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg>
+                    <input class="field-input" type="email" id="id_username" name="username" placeholder="E-mail"
+                           autocomplete="username" required value="{{ form.username.value|default_if_none:'' }}"
+                           aria-describedby="erros-username">
+                </div>
+                <div class="field-errors" id="erros-username">{{ form.username.errors }}</div>
+            </div>
+
+            <div class="field">
+                <label class="visually-hidden" for="id_password">Senha</label>
+                <div class="field-control">
+                    <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/></svg>
+                    <input class="field-input field-input--with-action" type="password" id="id_password" name="password"
+                           placeholder="Senha" autocomplete="current-password" required aria-describedby="erros-password">
+                    <button class="field-action" type="button" id="alternar-senha" aria-controls="id_password" aria-pressed="false" aria-label="Mostrar senha">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                </div>
+                <div class="field-errors" id="erros-password">{{ form.password.errors }}</div>
+            </div>
+
+            {# Desabilitado nesta etapa: autenticação fica com o backend. #}
+            <button class="button button--primary auth-submit" type="submit" disabled>
+                Entrar
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+        </form>
+
+        {# TODO: trocar "#" por {% url 'cadastro' %} quando a rota /cadastro/ existir. #}
+        <p class="auth-switch">Ainda não tem uma conta?<a href="#" data-todo="/cadastro/">Criar conta</a></p>
+    </section>
+
+    <svg class="auth-wave" viewBox="0 0 1000 420" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <defs>
+            <linearGradient id="onda-preenchimento" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="currentColor" stop-opacity=".22"/>
+                <stop offset="1" stop-color="currentColor" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="onda-traco" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="currentColor" stop-opacity=".9"/>
+                <stop offset=".45" stop-color="currentColor" stop-opacity="1"/>
+                <stop offset="1" stop-color="currentColor" stop-opacity="0"/>
+            </linearGradient>
+            <filter id="onda-brilho" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
+        </defs>
+        <path d="M0 40C120 20 220 70 330 150S470 250 560 270 760 350 1000 400V420H0Z" fill="url(#onda-preenchimento)"/>
+        <path d="M0 330C120 300 250 250 380 235S520 250 600 300 800 400 1000 420V420H0Z" fill="url(#onda-preenchimento)" opacity=".7"/>
+        <g fill="none" stroke="url(#onda-traco)">
+            <path d="M0 40C120 20 220 70 330 150S470 250 560 270 760 350 1000 400" stroke-width="6" filter="url(#onda-brilho)"/>
+            <path d="M0 40C120 20 220 70 330 150S470 250 560 270 760 350 1000 400" stroke-width="1.5"/>
+            <path d="M0 330C120 300 250 250 380 235S520 250 600 300 800 400 1000 420" stroke-width="5" filter="url(#onda-brilho)" opacity=".8"/>
+            <path d="M0 330C120 300 250 250 380 235S520 250 600 300 800 400 1000 420" stroke-width="1.2"/>
+            <path d="M0 80C140 60 240 110 350 175S500 270 620 300 820 380 1000 410" stroke-width=".8" opacity=".5"/>
+        </g>
+    </svg>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/login.js' %}" defer></script>
+{% endblock %}
