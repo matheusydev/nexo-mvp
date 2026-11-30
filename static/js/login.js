@@ -11,6 +11,8 @@
             senha.type = mostrar ? "text" : "password";
             alternar.setAttribute("aria-pressed", String(mostrar));
             alternar.setAttribute("aria-label", mostrar ? "Ocultar senha" : "Mostrar senha");
+            alternar.querySelector(".icone-mostrar").toggleAttribute("hidden", mostrar);
+            alternar.querySelector(".icone-ocultar").toggleAttribute("hidden", !mostrar);
         });
     }
 

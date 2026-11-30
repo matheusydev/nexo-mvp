@@ -369,6 +369,7 @@ a.site-menu-item:hover {
 
 .field-action:hover { color: var(--color-text); }
 .field-action svg { width: 1.6rem; height: 1.6rem; }
+.field-action svg[hidden] { display: none; }
 .field-errors { min-height: 0; color: var(--color-text); font-size: .875rem; }
 .field-errors:empty { display: none; }
 .field-errors ul { margin: 0; padding: 0; list-style: none; }
@@ -401,6 +402,24 @@ a.site-menu-item:hover {
     height: 34vh;
     color: var(--color-accent);
     pointer-events: none;
+}
+
+.onda { transform-box: view-box; transform-origin: 0 100%; }
+.onda--a { animation: onda-a 9s ease-in-out infinite alternate; }
+.onda--b { animation: onda-b 12s ease-in-out infinite alternate; }
+
+@keyframes onda-a {
+    from { transform: translateX(0) scaleY(1); }
+    to { transform: translateX(-3%) scaleY(1.08); }
+}
+
+@keyframes onda-b {
+    from { transform: translateX(0) scaleY(1); }
+    to { transform: translateX(2%) scaleY(.9); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .onda--a, .onda--b { animation: none; }
 }
 
 @media (max-width: 60rem) {
