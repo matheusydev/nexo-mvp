@@ -7,5 +7,6 @@ urlpatterns = [
     path("", feed, name="inicio"),
     path("", include("accounts.urls")),
     path("oportunidades/", include("opportunities.urls")),
+    path("atividade/", include("applications.urls")),
     path("admin/", admin.site.urls),
 ]

@@ -21,9 +21,9 @@
                 {% if eh_autor %}
                     <a class="button" href="{{ url_editar|default:'#' }}">Editar</a>
                     {% if o.status != 'encerrada' %}
-                        <button class="button" type="button" data-abrir-modal="modal-encerrar">Encerrar</button>
+                        <button class="button" type="button" data-abrir-modal="modal-encerrar" data-oportunidade="{{ o.id }}">Encerrar</button>
                     {% endif %}
-                    <button class="button" type="button" data-abrir-modal="modal-excluir">Excluir</button>
+                    <button class="button" type="button" data-abrir-modal="modal-excluir" data-oportunidade="{{ o.id }}">Excluir</button>
                 {% else %}
                     <div class="action-menu">
                         <button class="icon-button icon-button--bordered action-menu-trigger" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Mais ações">
@@ -100,30 +100,7 @@
 </div>
 
 {% if eh_autor %}
-    <dialog class="modal" id="modal-encerrar" aria-labelledby="modal-encerrar-titulo">
-        {# Backend: apontar action para a rota de encerramento (opportunities). #}
-        <form method="post" action="#" class="modal-form">
-            {% csrf_token %}
-            <h2 id="modal-encerrar-titulo">Encerrar oportunidade</h2>
-            <p>A publicação deixará de receber candidaturas. Esta ação não pode ser desfeita.</p>
-            <div class="modal-actions">
-                <button class="button" type="button" data-fechar-modal>Cancelar</button>
-                <button class="button button--primary" type="submit">Encerrar</button>
-            </div>
-        </form>
-    </dialog>
-    <dialog class="modal" id="modal-excluir" aria-labelledby="modal-excluir-titulo">
-        {# Backend: apontar action para a rota de exclusão (opportunities). #}
-        <form method="post" action="#" class="modal-form">
-            {% csrf_token %}
-            <h2 id="modal-excluir-titulo">Excluir oportunidade</h2>
-            <p>A publicação e as candidaturas vinculadas serão removidas. Esta ação não pode ser desfeita.</p>
-            <div class="modal-actions">
-                <button class="button" type="button" data-fechar-modal>Cancelar</button>
-                <button class="button button--primary" type="submit">Excluir</button>
-            </div>
-        </form>
-    </dialog>
+    {% include "components/owner_modals.html" %}
 {% else %}
     {% if o.modalidade == 'recrutamento' and o.status != 'encerrada' and not ja_candidatou %}
         <dialog class="modal" id="modal-candidatura" aria-labelledby="modal-candidatura-titulo">
