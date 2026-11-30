@@ -1,6 +1,7 @@
 """Dados fictícios para o frontend. Remover quando o backend integrar os models."""
 from datetime import date, timedelta
 
+from django.urls import reverse
 from django.utils import timezone
 
 # Categorias do PDF (seção "Público e categorias").
@@ -25,6 +26,11 @@ def oportunidades():
     return [
         {
             "id": 1,
+            "formato": "Remoto",
+            "duracao": "4 meses",
+            "sobre": "A equipe vai construir um aplicativo que conecta estudantes que fazem o mesmo trajeto até o campus.",
+            "atividades": ["Desenvolver telas e funcionalidades do aplicativo;", "Integrar a aplicação ao banco de dados;", "Participar das reuniões semanais de acompanhamento."],
+            "get_absolute_url": reverse("opportunities:detail", args=[1]),
             "modalidade": "recrutamento",
             "autor": {"nome": "Grupo de Estudos Alfa", "iniciais": "GA"},
             "publicado_em": _agora(hours=3),
@@ -39,6 +45,11 @@ def oportunidades():
         },
         {
             "id": 2,
+            "formato": "Presencial",
+            "duracao": "12 meses",
+            "sobre": "As bolsas são destinadas a estudantes de graduação com interesse em pesquisa.",
+            "atividades": ["Ter matrícula ativa na graduação;", "Dedicar 20 horas semanais ao projeto;", "Enviar a documentação pelo link do edital."],
+            "get_absolute_url": reverse("opportunities:detail", args=[2]),
             "modalidade": "divulgacao",
             "autor": {"nome": "Coordenação de Pesquisa Beta", "iniciais": "CB"},
             "publicado_em": _agora(hours=7),
@@ -52,6 +63,10 @@ def oportunidades():
         },
         {
             "id": 3,
+            "formato": "Híbrido",
+            "sobre": "O estágio envolve rotinas de coleta, limpeza e visualização de dados.",
+            "atividades": ["Estar cursando a partir do 3º período;", "Ter disponibilidade de 6 horas diárias."],
+            "get_absolute_url": reverse("opportunities:detail", args=[3]),
             "modalidade": "divulgacao",
             "autor": {"nome": "Empresa Gama", "iniciais": "EG"},
             "publicado_em": _agora(days=1),
@@ -65,6 +80,11 @@ def oportunidades():
         },
         {
             "id": 4,
+            "formato": "Remoto",
+            "duracao": "1 fim de semana",
+            "sobre": "O time participará de um hackathon on-line sobre mobilidade urbana.",
+            "atividades": ["Prototipar a solução em equipe;", "Apresentar o projeto à banca."],
+            "get_absolute_url": reverse("opportunities:detail", args=[4]),
             "modalidade": "recrutamento",
             "autor": {"nome": "Coletivo Delta", "iniciais": "CD"},
             "publicado_em": _agora(days=4),
@@ -86,3 +106,7 @@ def atividade_recente():
         {"tipo": "aceita", "titulo": "Candidatura aceita", "detalhe": "Time para hackathon de cidades inteligentes", "quando": _agora(days=1)},
         {"tipo": "recusada", "titulo": "Candidatura recusada", "detalhe": "Monitoria de algoritmos", "quando": _agora(days=3)},
     ]
+
+
+def oportunidade(pk):
+    return next((o for o in oportunidades() if o["id"] == pk), None)

@@ -1,0 +1,16 @@
+<dialog class="modal" id="modal-denuncia" aria-labelledby="modal-denuncia-titulo">
+    {# Backend: apontar action para a rota de denúncia (moderation). #}
+    <form method="post" action="#" class="modal-form" novalidate>
+        {% csrf_token %}
+        <h2 id="modal-denuncia-titulo">Denunciar oportunidade</h2>
+        <input type="hidden" name="opportunity" value="">
+        <label class="field-label" for="id_reason">Motivo da denúncia</label>
+        <textarea class="textarea" id="id_reason" name="reason" rows="4" required maxlength="500"
+                  data-erro-vazio="Descreva o motivo da denúncia." aria-describedby="erros-reason"></textarea>
+        <div class="field-errors" id="erros-reason"></div>
+        <div class="modal-actions">
+            <button class="button" type="button" data-fechar-modal>Cancelar</button>
+            <button class="button button--primary" type="submit">Enviar denúncia</button>
+        </div>
+    </form>
+</dialog>
