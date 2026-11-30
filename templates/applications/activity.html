@@ -207,8 +207,8 @@
                                     {% include "components/icon.html" with name="mais" %}
                                 </button>
                                 <div class="dropdown dropdown--right" hidden>
-                                    {# Backend: perfil do candidato e conversa vinculada. #}
-                                    <a class="dropdown-item" href="#">Ver perfil</a>
+                                    {# Backend: usar o id real do candidato e a conversa vinculada. #}
+                                    <a class="dropdown-item" href="{% url 'accounts:profile_detail' 2 %}">Ver perfil</a>
                                     <a class="dropdown-item" href="#">Conversar</a>
                                 </div>
                             </div>
