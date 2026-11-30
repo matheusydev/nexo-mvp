@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Editar perfil | Nexo{% endblock %}
+
+{% block conteudo %}
+{% url 'accounts:profile' as url_perfil %}
+<a class="back-link back-link--title" href="{{ url_perfil }}">{% include "components/icon.html" with name="seta-esquerda" %}<span>Editar perfil</span></a>
+
+<form class="panel form-panel profile-form" method="post" enctype="multipart/form-data" id="form-perfil" novalidate>
+    {% csrf_token %}
+    <div class="form-panel-body">
+        <div class="field-errors" role="alert">{{ form.non_field_errors }}</div>
+
+        <h2 class="form-section-title">Informações básicas</h2>
+        <div class="photo-field">
+            <span class="avatar profile-avatar profile-avatar--sm" id="previa-foto" aria-hidden="true">{% if perfil.foto %}<img src="{{ perfil.foto }}" alt="">{% else %}{{ perfil.iniciais }}{% endif %}</span>
+            <div class="field">
+                <label class="field-label" for="id_photo">Foto</label>
+                <input class="input input--file" type="file" id="id_photo" name="photo" accept="image/jpeg,image/png,image/webp" aria-describedby="dica-foto erros-photo">
+                <p class="field-hint" id="dica-foto">JPG, PNG ou WebP, até 2 MB.</p>
+                <div class="field-errors" id="erros-photo">{{ form.photo.errors }}</div>
+            </div>
+        </div>
+
+        <div class="form-grid">
+            <div class="field">
+                <label class="field-label" for="id_full_name">Nome completo *</label>
+                <input class="input" type="text" id="id_full_name" name="full_name" maxlength="150" required autocomplete="name"
+                       value="{{ form.full_name.value|default_if_none:'' }}" data-erro-vazio="Informe seu nome." aria-describedby="erros-full_name">
+                <div class="field-errors" id="erros-full_name">{{ form.full_name.errors }}</div>
+            </div>
+            <div class="field">
+                <label class="field-label" for="id_headline">Área *</label>
+                <input class="input" type="text" id="id_headline" name="headline" maxlength="80" required placeholder="Ex.: Estudante de Design"
+                       value="{{ form.headline.value|default_if_none:'' }}" data-erro-vazio="Informe sua área." aria-describedby="erros-headline">
+                <div class="field-errors" id="erros-headline">{{ form.headline.errors }}</div>
+            </div>
+            <div class="field">
+                <label class="field-label" for="id_location">Localização</label>
+                <input class="input" type="text" id="id_location" name="location" maxlength="80" placeholder="Cidade – UF"
+                       value="{{ form.location.value|default_if_none:'' }}" aria-describedby="erros-location">
+                <div class="field-errors" id="erros-location">{{ form.location.errors }}</div>
+            </div>
+            <div class="field form-col-full">
+                <label class="field-label" for="id_bio">Sobre mim</label>
+                <textarea class="textarea" id="id_bio" name="bio" rows="4" maxlength="600" placeholder="Conte quem você é e o que busca." aria-describedby="contador-bio erros-bio">{{ form.bio.value|default_if_none:'' }}</textarea>
+                <p class="field-hint" id="contador-bio" data-contador="id_bio"></p>
+                <div class="field-errors" id="erros-bio">{{ form.bio.errors }}</div>
+            </div>
+        </div>
+
+        <h2 class="form-section-title">Interesses e disponibilidade</h2>
+        <fieldset class="field checkbox-group">
+            <legend class="field-label">Interesse em</legend>
+            <div class="checkbox-chips">
+                {% for c in categorias_interesse %}
+                    <label class="checkbox-chip"><input type="checkbox" name="interests" value="{{ c.slug }}"{% if c.slug in form.interests.value %} checked{% endif %}><span>{{ c.nome }}</span></label>
+                {% endfor %}
+            </div>
+            <div class="field-errors">{{ form.interests.errors }}</div>
+        </fieldset>
+        <div class="form-grid">
+            <div class="field">
+                <label class="field-label" for="id_availability">Disponibilidade</label>
+                <div class="select-wrap">
+                    <select class="select select--field" id="id_availability" name="availability">
+                        <option value="">Não informar</option>
+                        {% for valor, rotulo in disponibilidades %}<option value="{{ valor }}"{% if form.availability.value == valor %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+                    </select>
+                    {% include "components/icon.html" with name="seta-baixo" class="select-caret" %}
+                </div>
+                <div class="field-errors">{{ form.availability.errors }}</div>
+            </div>
+            <div class="field">
+                <label class="field-label" for="id_work_format">Formato preferido</label>
+                <div class="select-wrap">
+                    <select class="select select--field" id="id_work_format" name="work_format">
+                        <option value="">Não informar</option>
+                        {% for valor, rotulo in formatos %}<option value="{{ valor }}"{% if form.work_format.value == valor %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+                    </select>
+                    {% include "components/icon.html" with name="seta-baixo" class="select-caret" %}
+                </div>
+                <div class="field-errors">{{ form.work_format.errors }}</div>
+            </div>
+        </div>
+
+        <h2 class="form-section-title">Habilidades e trajetória</h2>
+        <div class="form-grid">
+            <div class="field form-col-full">
+                <label class="field-label" for="campo-habilidade">Habilidades</label>
+                <input class="input" type="text" id="campo-habilidade" placeholder="Digite e pressione Enter" maxlength="30" aria-describedby="dica-habilidades erros-skills">
+                <p class="field-hint" id="dica-habilidades">Separe com Enter ou vírgula. Até 15 habilidades.</p>
+                <input type="hidden" name="skills" id="id_skills" value="{{ form.skills.value|default_if_none:'' }}">
+                <ul class="chips chips--removable" id="lista-habilidades" aria-label="Habilidades adicionadas"></ul>
+                <div class="field-errors" id="erros-skills">{{ form.skills.errors }}</div>
+            </div>
+            <div class="field form-col-full">
+                <label class="field-label" for="id_experience">Experiências e projetos</label>
+                <textarea class="textarea" id="id_experience" name="experience" rows="4" maxlength="1500" placeholder="Uma experiência por linha.">{{ form.experience.value|default_if_none:'' }}</textarea>
+                <div class="field-errors">{{ form.experience.errors }}</div>
+            </div>
+            <div class="field form-col-full">
+                <label class="field-label" for="id_education">Formação</label>
+                <textarea class="textarea" id="id_education" name="education" rows="3" maxlength="800" placeholder="Curso, instituição e período.">{{ form.education.value|default_if_none:'' }}</textarea>
+                <div class="field-errors">{{ form.education.errors }}</div>
+            </div>
+            <div class="field form-col-full">
+                <label class="field-label" for="id_certifications">Certificações</label>
+                <textarea class="textarea" id="id_certifications" name="certifications" rows="3" maxlength="800" placeholder="Nome do curso ou certificação, instituição e carga horária.">{{ form.certifications.value|default_if_none:'' }}</textarea>
+                <div class="field-errors">{{ form.certifications.errors }}</div>
+            </div>
+        </div>
+
+        <h2 class="form-section-title">Contato e links</h2>
+        <div class="form-grid">
+            <div class="field">
+                <label class="field-label" for="id_portfolio_url">Portfólio</label>
+                <input class="input" type="url" id="id_portfolio_url" name="portfolio_url" placeholder="https://" value="{{ form.portfolio_url.value|default_if_none:'' }}" aria-describedby="erros-portfolio_url">
+                <div class="field-errors" id="erros-portfolio_url">{{ form.portfolio_url.errors }}</div>
+            </div>
+            <div class="field">
+                <label class="field-label" for="id_linkedin_url">LinkedIn</label>
+                <input class="input" type="url" id="id_linkedin_url" name="linkedin_url" placeholder="https://" value="{{ form.linkedin_url.value|default_if_none:'' }}" aria-describedby="erros-linkedin_url">
+                <div class="field-errors" id="erros-linkedin_url">{{ form.linkedin_url.errors }}</div>
+            </div>
+            <div class="field">
+                <label class="field-label" for="id_github_url">GitHub</label>
+                <input class="input" type="url" id="id_github_url" name="github_url" placeholder="https://" value="{{ form.github_url.value|default_if_none:'' }}" aria-describedby="erros-github_url">
+                <div class="field-errors" id="erros-github_url">{{ form.github_url.errors }}</div>
+            </div>
+            <div class="field form-col-full">
+                <label class="checkbox-line"><input type="checkbox" name="show_email" id="id_show_email"{% if form.show_email.value %} checked{% endif %}><span>Mostrar meu e-mail ({{ perfil.email }}) no perfil público</span></label>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-panel-foot">
+        <a class="button button--ghost" href="{{ url_perfil }}">Cancelar</a>
+        <button class="button button--primary" type="submit">Salvar perfil</button>
+    </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/perfil_editar.js' %}" defer></script>
+{% endblock %}

@@ -34,7 +34,7 @@
         </li>
         <li>
             {% if perfil %}
-                <a class="site-menu-item" href="{{ perfil }}"{% if current == 'accounts:profile' %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="perfil" %}Perfil</a>
+                <a class="site-menu-item" href="{{ perfil }}"{% if current == 'accounts:profile' or current == 'accounts:profile_edit' %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="perfil" %}Perfil</a>
             {% else %}
                 <span class="site-menu-item" aria-disabled="true">{% include "components/icon.html" with name="perfil" %}Perfil</span>
             {% endif %}
