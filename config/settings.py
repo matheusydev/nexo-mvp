@@ -27,6 +27,23 @@ load_dotenv(BASE_DIR / ".env")
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 DEBUG = os.environ.get("DJANGO_DEBUG", "False") == "True"
 ALLOWED_HOSTS = [host.strip() for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",") if host.strip()]
+TESTING = sys.argv[1:2] == ["test"]
+# O test runner roda com DEBUG=False, mas por HTTP: as regras de produção não valem para ele.
+PRODUCTION = not DEBUG and not TESTING
+
+# Produção: só HTTPS e cookies seguros.
+if PRODUCTION:
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # Valor baixo para começar; aumente (ex.: 31536000) depois de confirmar o HTTPS do domínio.
+    SECURE_HSTS_SECONDS = 3600
+    # includeSubDomains/preload valem para o domínio inteiro e não têm volta rápida; decidir quando o
+    # domínio final existir (num subdomínio de plataforma, como *.onrender.com, nem se aplicam).
+    SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]
+    # Atrás de proxy que termina o TLS (Render, Railway, Fly...): sem isto o SSL_REDIRECT entra em loop.
+    if os.environ.get("DJANGO_BEHIND_PROXY") == "True":
+        SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 
 # Application definition
@@ -47,6 +64,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    # Serve os arquivos estáticos em produção (depois do collectstatic).
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -132,7 +151,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 # `manage.py test`: hash de senha rápido. Os testes criam muitos usuários e, com o PBKDF2 padrão,
 # a suíte levava ~2 min em vez de ~2 s. Não vale fora dos testes.
-if sys.argv[1:2] == ["test"]:
+if TESTING:
     PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
 
 
@@ -153,10 +172,29 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / "static"]
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
-# Fotos de perfil enviadas pelos usuários.
+# Fotos de perfil enviadas pelos usuários (servidas por config/urls.py).
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / "media"
+
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    # Nomes com hash e arquivos comprimidos para cache longo. Nos testes não há collectstatic: sem manifesto.
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage" if TESTING
+        else "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
+
+# Com DEBUG desligado o Django só manda erros por e-mail aos ADMINS; em produção eles vão para o log do servidor.
+if PRODUCTION:
+    LOGGING = {
+        "version": 1,
+        "disable_existing_loggers": False,
+        "handlers": {"console": {"class": "logging.StreamHandler"}},
+        "root": {"handlers": ["console"], "level": "WARNING"},
+    }
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

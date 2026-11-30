@@ -1,7 +1,7 @@
 from django.conf import settings
-from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, re_path
+from django.views.static import serve
 
 from opportunities.views import feed
 
@@ -16,5 +16,10 @@ urlpatterns = [
     path("admin/", admin.site.urls),
 ]
 
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+# Fotos de perfil. `static()` só funciona com DEBUG ligado; aqui o Django serve também em produção,
+# só para usuários logados (LoginRequiredMiddleware). Exige disco persistente no servidor; para
+# escalar, trocar o storage "default" por um armazenamento de objetos (ex.: Supabase Storage).
+urlpatterns += [
+    re_path(rf"^{settings.MEDIA_URL.lstrip('/')}(?P<path>.*)$", serve, {"document_root": settings.MEDIA_ROOT}),
+]
