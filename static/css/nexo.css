@@ -404,6 +404,34 @@ a.site-menu-item:hover {
     pointer-events: none;
 }
 
+.auth-title strong { font-weight: 700; }
+.auth-copy--cadastro { margin-top: clamp(3rem, 6vw, 5.5rem); }
+.auth-copy--cadastro .auth-title { margin-bottom: 2.75rem; }
+
+.auth-benefits { display: grid; gap: 1.5rem; margin: 0; padding: 0; list-style: none; }
+.auth-benefits li { display: flex; align-items: center; gap: 1.75rem; }
+.auth-benefits strong { display: block; margin-bottom: .125rem; color: var(--color-text); font-size: 1.25rem; font-weight: 500; }
+.auth-benefits li > span:last-child { color: var(--color-muted); font-size: 1.0625rem; }
+
+.auth-benefit-icon {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 4.5rem;
+    height: 4.5rem;
+    border-radius: 14px;
+    background: var(--color-selected);
+    color: var(--color-accent);
+}
+
+.auth-benefit-icon svg { width: 2.25rem; height: 2.25rem; }
+.auth-panel--cadastro { padding-block: clamp(1.5rem, 3vw, 2.75rem); }
+.auth-panel--cadastro .auth-panel-title { font-weight: 600; margin-bottom: .5rem; }
+.auth-panel--cadastro .auth-panel-subtitle { margin-bottom: 1.75rem; }
+.auth-panel--cadastro .field-input, .auth-panel--cadastro .auth-submit { min-height: 3.75rem; }
+.auth--cadastro .auth-wave { height: 24vh; }
+.auth-switch a.auth-switch-underline { text-decoration: underline; text-underline-offset: 4px; }
+
 .onda { transform-box: view-box; transform-origin: 0 100%; }
 .onda--a { animation: onda-a 9s ease-in-out infinite alternate; }
 .onda--b { animation: onda-b 12s ease-in-out infinite alternate; }
@@ -438,5 +466,12 @@ a.site-menu-item:hover {
     .field-input, .auth-submit { min-height: 3.25rem; font-size: 1rem; }
     .auth-switch { font-size: 1rem; }
     .auth-wave { width: 100vw; height: 9rem; opacity: .7; }
+    .auth--cadastro .auth-wave { height: 9rem; }
+    .auth-benefits { gap: 1rem; }
+    .auth-benefits li { gap: 1rem; }
+    .auth-benefit-icon { width: 3rem; height: 3rem; border-radius: 10px; }
+    .auth-benefit-icon svg { width: 1.5rem; height: 1.5rem; }
+    .auth-benefits strong { font-size: 1.0625rem; }
+    .auth-benefits li > span:last-child { font-size: .9375rem; }
     .auth-eyebrow { white-space: normal; }
 }
