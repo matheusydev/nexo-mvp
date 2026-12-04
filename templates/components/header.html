@@ -23,8 +23,10 @@
         </button>
         <div class="dropdown" id="menu-usuario" hidden>
             <a class="dropdown-item" href="{{ url_perfil|default:'#' }}">Perfil</a>
-            {# Backend: trocar por form POST para a rota de logout. #}
-            <a class="dropdown-item" href="#">Sair</a>
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button class="dropdown-item" type="submit">Sair</button>
+            </form>
         </div>
     </div>
 </header>

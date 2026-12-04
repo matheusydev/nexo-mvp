@@ -4,7 +4,7 @@
     <p class="pagination-count">Mostrando {{ pagina.object_list|length }} {% if pagina.object_list|length == 1 %}{{ nome }}{% else %}{{ nome_plural }}{% endif %}{% if pagina.paginator.num_pages > 1 %} de {{ pagina.paginator.count }}{% endif %}</p>
     <div class="pagination-pages">
         {% if pagina.has_previous %}
-            <a class="pagination-button" href="?aba={{ aba_atual }}{% if status %}&amp;status={{ status }}{% endif %}&amp;page={{ pagina.previous_page_number }}" aria-label="Página anterior">{% include "components/icon.html" with name="chevron-esquerda" %}</a>
+            <a class="pagination-button" href="{% querystring aba=aba_atual page=pagina.previous_page_number %}" aria-label="Página anterior">{% include "components/icon.html" with name="chevron-esquerda" %}</a>
         {% else %}
             <span class="pagination-button" aria-disabled="true">{% include "components/icon.html" with name="chevron-esquerda" %}</span>
         {% endif %}
@@ -12,11 +12,11 @@
             {% if numero == pagina.number %}
                 <span class="pagination-button" aria-current="page">{{ numero }}</span>
             {% else %}
-                <a class="pagination-button" href="?aba={{ aba_atual }}{% if status %}&amp;status={{ status }}{% endif %}&amp;page={{ numero }}">{{ numero }}</a>
+                <a class="pagination-button" href="{% querystring aba=aba_atual page=numero %}">{{ numero }}</a>
             {% endif %}
         {% endfor %}
         {% if pagina.has_next %}
-            <a class="pagination-button" href="?aba={{ aba_atual }}{% if status %}&amp;status={{ status }}{% endif %}&amp;page={{ pagina.next_page_number }}" aria-label="Próxima página">{% include "components/icon.html" with name="chevron-direita" %}</a>
+            <a class="pagination-button" href="{% querystring aba=aba_atual page=pagina.next_page_number %}" aria-label="Próxima página">{% include "components/icon.html" with name="chevron-direita" %}</a>
         {% else %}
             <span class="pagination-button" aria-disabled="true">{% include "components/icon.html" with name="chevron-direita" %}</span>
         {% endif %}
